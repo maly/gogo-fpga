@@ -20,7 +20,9 @@ async function toolChat(page, calls, final = "確認した結果の説明です�
       event({ delta: { tool_calls: calls.map((call, index) => ({ index, function: { arguments: call.args.slice(4) } })) }, finish_reason: "tool_calls" }) : event({ delta: { content: final }, finish_reason: "stop" });
     await route.fulfill({ contentType: "text/event-stream", headers: { "Access-Control-Allow-Origin": "*" }, body: body + "data: [DONE]\n\n" });
   });
-  await mockModels(page); await page.locator("#ai-models-fetch").click();
+  await mockModels(page, { body: JSON.stringify({ data: modelCatalog.data.map(model => ({
+    ...model, supported_parameters: model.supported_parameters.filter(parameter => parameter !== "structured_outputs"),
+  })) }) }); await page.locator("#ai-models-fetch").click();
   await expect(page.locator("#ai-models-status")).toContainText("2件");
   await page.locator("#ai-model").fill("example/paid");
   await expect(page.locator("#ai-allow-tools")).not.toBeChecked();
@@ -32,6 +34,7 @@ test("continuation proposals cannot overwrite edits made while tools were pendin
   await prepareChat(page);
   const original = await projectFile(page);
   await toolChat(page, [{ name: "list_files", args: '{}' }], proposalReply([{ path: "src/top.v", reason: "説明", content: original + "\n// proposed\n" }]));
+  await page.locator("#ai-skill").selectOption("change");
   await previewAndSend(page);
   await page.locator(".cm-content").press("Control+Home"); await page.locator(".cm-content").pressSequentially("// keep my edit\n");
   await expect(page.locator("#project-status")).toHaveText("保存しました。");
@@ -61,7 +64,7 @@ test("teacher links approved tool-only files and clears links after edits", asyn
   await toolChat(page, [{ name: "read_file", args: '{"path":"src/top_tb.v"}' }], "src/top_tb.v:4 を確認してください。");
   await page.locator("#ai-skill").selectOption("teach");
   await page.locator("#ai-context-picker summary").click();
-  await page.locator('#ai-context-files input[value="src/top_tb.v"]').uncheck();
+  await expect(page.locator('#ai-context-files input[value="src/top_tb.v"]')).not.toBeChecked();
   await page.locator("#ai-context-picker summary").click();
   const first = await previewAndSend(page);
   expect(JSON.parse(JSON.parse(first).messages.at(-1).content).files.some(file => file.path === "src/top_tb.v")).toBe(false);
@@ -82,6 +85,7 @@ for (const board of ["tangnano1k", "tangnano4k", "tangnano9k", "tangnano20k"]) {
     await expect(page.locator("#project-status")).toHaveText("保存しました。"); await page.locator("#right-tab-ai").click();
     const content = await projectFile(page);
     const requests = await toolChat(page, [{ name: "read_file", args: '{"path":"src/top.v"}' }], proposalReply([{ path: "src/top.v", reason: "確認した変更", content: content + "\n// checked\n" }]), "入力は負論理として確認します。");
+    await page.locator("#ai-skill").selectOption("change");
     const first = await previewAndSend(page);
     expect(JSON.parse(first).tools).toHaveLength(2);
     await expect(page.locator(".ai-tool-card")).toContainText(content);
@@ -98,6 +102,7 @@ for (const board of ["tangnano1k", "tangnano4k", "tangnano9k", "tangnano20k"]) {
     await expect(page.locator("#ai-chat-response")).toContainText("入力は負論理として確認します。");
     await page.locator("#ai-answer").scrollIntoViewIfNeeded();
     await page.screenshot({ path: resolve(homedir(), "shots", `ai-tools-fix-${board}.png`) });
+    await page.locator("#ai-include-history").check();
     await page.locator("#ai-prompt").fill("続けて説明してください。"); await page.locator("#ai-preview-button").click();
     const later = JSON.parse(await page.locator("#ai-preview-body").inputValue());
     const compact = JSON.parse(later.messages.find(item => item.role === "tool").content);
@@ -270,12 +275,12 @@ for (const board of ["tangnano1k", "tangnano4k", "tangnano9k", "tangnano20k"]) {
     await page.locator("#ai-prompt").fill("回路を自分で直すためのヒントをください。");
     await page.locator("#ai-preview-button").click();
     const initial = JSON.parse(await page.locator("#ai-preview-body").inputValue());
-    expect(JSON.parse(initial.messages.at(-1).content).request).toContain("ヒントの段階: 1");
+    expect(JSON.parse(initial.messages.at(-1).content).hintLevel).toBe(1);
     await page.locator("#ai-preview-cancel").click();
     await page.locator("#ai-hint-level").selectOption("2");
     const body = await previewAndSend(page, "回路を自分で直すためのヒントをください。");
     expect(requests[0].postData()).toBe(body);
-    expect(JSON.parse(JSON.parse(body).messages.at(-1).content).request).toContain("ヒントの段階: 2");
+    expect(JSON.parse(JSON.parse(body).messages.at(-1).content).hintLevel).toBe(2);
     expect(JSON.parse(body).response_format).toBeUndefined();
     expect(JSON.parse(body).provider).toBeUndefined();
     await expect(page.locator(".ai-source-reference")).toHaveCount(2);
@@ -308,6 +313,8 @@ test("teacher ignores proposal fences and clears annotations on send, edits and 
   const requests = await prepareChat(page, { reply });
   await page.locator("#ai-skill").selectOption("teach");
   await page.locator("#ai-hint-level").selectOption("3");
+  await page.locator("#ai-context-picker summary").click();
+  await page.locator('#ai-context-files input[value="src/top.v"]').check();
   const original = await projectFile(page);
   await previewAndSend(page, "段階3のヒントをください。");
   await expect(page.locator(".ai-source-reference")).toHaveCount(1);
@@ -347,6 +354,7 @@ async function applyLocalProposal(page, changes = [{ path: "src/ai_check.v", con
 }
 
 async function acceptLocalProposal(page) {
+  await page.locator("#ai-skill").selectOption("change");
   await previewAndSend(page, "変更を提案してください。");
   await page.locator(".ai-proposal button").filter({ hasText: "この変更を適用" }).click();
   await page.locator("#ai-apply-selected").click();
@@ -619,6 +627,7 @@ test("unconfigured tops and unsuccessful apply do not offer local verification",
       workspace: { getContext: () => context, isBusy: () => false },
       revisions: { canUndo: false, async apply() { if (failApply) throw new Error("apply failed"); } } });
   });
+  await page.locator("#ai-skill").selectOption("change");
   await previewAndSend(page, "変更してください。");
   await page.locator(".ai-proposal button").filter({ hasText: "この変更を適用" }).click();
   await page.locator("#ai-apply-selected").click();
@@ -654,6 +663,8 @@ test("hashing blocks previews and clearing does not repopulate history", async (
     };
   });
   await prepareChat(page);
+  await page.locator("#ai-context-picker summary").click();
+  await page.locator('#ai-context-files input[value="src/top.v"]').check();
   await page.locator("#ai-prompt").fill("説明してください。");
   await page.locator("#ai-preview-button").click();
   await page.locator("#ai-send").click();
@@ -727,6 +738,7 @@ for (const board of ["tangnano1k", "tangnano4k", "tangnano9k", "tangnano20k"]) {
     await expect(page.locator("#ai-undo")).toBeHidden();
     await expect.poll(() => projectFile(page)).toBe(before);
     await page.locator("#ai-prompt").fill("続けて説明してください。");
+    await page.locator("#ai-include-history").check();
     await page.locator("#ai-preview-button").click();
     const next = JSON.parse(await page.locator("#ai-preview-body").inputValue());
     expect(next.messages.find(message => message.role === "assistant").content).toBe(reply);
@@ -806,7 +818,7 @@ test("malformed structured reply cannot apply, unsupported model keeps fence pat
   const changed = "module top; endmodule\n";
   await page.route("https://openrouter.ai/api/v1/chat/completions", route => route.fulfill({
     contentType: "text/event-stream", headers: { "Access-Control-Allow-Origin": new URL(page.url()).origin },
-    body: `data: ${JSON.stringify({ choices: [{ delta: { content: proposalReply([{ path: "src/top.v", content: changed, reason: "例" }]) } }] })}\n\ndata: [DONE]\n\n`,
+    body: `data: ${JSON.stringify({ choices: [{ delta: { content: proposalReply([{ path: "src/top.v", content: changed, reason: "例" }]) }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
   }));
   await page.locator("#ai-prompt").fill("提案してください。");
   await page.locator("#ai-preview-button").click();
@@ -833,22 +845,29 @@ for (const board of ["tangnano1k", "tangnano4k", "tangnano9k", "tangnano20k"]) {
     await expect(page.locator("#project-status")).toHaveText("保存しました。");
     await page.locator("#right-tab-ai").click();
     await expect(page.locator("#ai-resend-history-option")).toBeHidden();
+    await page.locator("#ai-context-picker summary").click();
+    await page.locator('#ai-context-files input[value="src/top.v"]').check();
     const first = await previewAndSend(page);
     const earlier = JSON.parse(JSON.parse(first).messages.at(-1).content);
     expect(earlier.files.length).toBeGreaterThan(0);
     expect(requests[0].postData()).toBe(first);
     await expect(page.locator("#ai-resend-history")).not.toBeChecked();
+    await expect(page.locator("#ai-resend-history")).toBeDisabled();
     await page.locator("#ai-resend-history-option").scrollIntoViewIfNeeded();
     await page.screenshot({ path: resolve(homedir(), "shots", `ai-history-${board}.png`) });
-    const second = await previewAndSend(page, "続けて説明してください。");
-    const old = JSON.parse(JSON.parse(second).messages[1].content);
+    const second = await previewAndSend(page, "新しい質問です。");
+    expect(JSON.parse(second).messages.map(({ role }) => role)).toEqual(["system", "user"]);
+    expect(requests[1].postData()).toBe(second);
+    await page.locator("#ai-include-history").check();
+    const third = await previewAndSend(page, "続けて説明してください。");
+    const old = JSON.parse(JSON.parse(third).messages[1].content);
     expect(old.files[0]).toEqual({ path: earlier.files[0].path, sha256: expect.stringMatching(/^[a-f0-9]{64}$/), bytes: Buffer.byteLength(earlier.files[0].content) });
     expect(old.files.every(file => !Object.hasOwn(file, "content"))).toBe(true);
-    expect(requests[1].postData()).toBe(second);
-    await page.locator("#ai-resend-history").check();
-    const third = await previewAndSend(page, "全文も確認してください。");
-    expect(JSON.parse(JSON.parse(third).messages[1].content)).toEqual(earlier);
     expect(requests[2].postData()).toBe(third);
+    await page.locator("#ai-resend-history").check();
+    const fourth = await previewAndSend(page, "全文も確認してください。");
+    expect(JSON.parse(JSON.parse(fourth).messages[1].content)).toEqual(earlier);
+    expect(requests[3].postData()).toBe(fourth);
   });
   test(`explicit model metadata and context estimate for ${board}`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1100 });
@@ -941,7 +960,7 @@ for (const board of ["tangnano1k", "tangnano4k", "tangnano9k", "tangnano20k"]) {
     const user = JSON.parse(body.messages.at(-1).content);
     expect(user.skill).toBe("formal");
     expect(user.project.board.id).toBe(board);
-    expect(user.project.files.every(file => !Object.hasOwn(file, "content"))).toBe(true);
+    expect(user.project.files).toBeUndefined();
     expect(requests).toHaveLength(0);
   });
 }
@@ -982,6 +1001,7 @@ test("connection comes first, disconnected chat collapses, and mobile diffs scro
   expect(await page.locator("#ai-disconnect").evaluate((element) => Boolean(element.compareDocumentPosition(document.querySelector("#ai-chat")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.locator("#toggle-board-pane").click();
+  await page.locator("#ai-skill").selectOption("change");
   await previewAndSend(page);
   const diff = page.locator(".ai-diff").first();
   await expect(diff).not.toContainText("Index:");
@@ -1036,7 +1056,7 @@ test("preview is inert, exposes exact bytes/history/headers, and every edit requ
   await expect(page.locator("#ai-preview")).toBeHidden();
   await page.locator("#ai-preview-button").click();
   expect(JSON.parse(await page.locator("#ai-preview-body").inputValue()).messages[0].content).toContain("gogo-fpga-changes");
-  expect(JSON.parse(firstBody.messages.at(-1).content).files.map((f) => f.path)).toEqual(["src/top.v"]);
+  expect(JSON.parse(firstBody.messages.at(-1).content).files).toEqual([]);
   await expect(page.locator("#ai-preview-headers")).toContainText("午後のFPGA");
   expect(requests).toHaveLength(0);
   await page.locator("#ai-preview-cancel").click(); await page.locator("#ai-model").fill("test/model");
@@ -1050,7 +1070,7 @@ test("preview is inert, exposes exact bytes/history/headers, and every edit requ
   expect(requests[0].headers()["http-referer"]).toBe(new URL(page.url()).origin);
   await page.locator("#ai-prompt").fill("続けてください。"); await page.locator("#ai-preview-button").click();
   const next = JSON.parse(await page.locator("#ai-preview-body").inputValue());
-  expect(next.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
+  expect(next.messages.map((m) => m.role)).toEqual(["system", "user"]);
   await page.locator("#ai-clear").click(); await expect(page.locator("#ai-preview")).toBeHidden();
   await expect(page.locator("#ai-history-messages")).toBeEmpty();
 });
@@ -1061,15 +1081,43 @@ test("selection edits and source edits invalidate the preview without any chat r
   await page.locator(".cm-content").click(); await page.keyboard.press("Control+End"); await page.keyboard.type("\n// preview invalidated");
   await expect(page.locator("#ai-preview")).toBeHidden(); expect(requests).toHaveLength(0);
   await page.locator("#ai-context-picker summary").click();
-  await page.locator('#ai-context-files input[value="src/top.v"]').uncheck();
+  await page.locator('#ai-context-files input[value="src/top.v"]').check();
   await page.locator("#ai-preview-button").click();
-  expect(JSON.parse(JSON.parse(await page.locator("#ai-preview-body").inputValue()).messages.at(-1).content).files).toEqual([]);
+  const sentContext = async () => JSON.parse(JSON.parse(await page.locator("#ai-preview-body").inputValue()).messages.at(-1).content);
+  expect((await sentContext()).files.map(({ path }) => path)).toEqual(["src/top.v"]);
+  expect((await sentContext()).project.files).toBeUndefined();
+  await page.locator("#ai-preview-cancel").click();
+  await page.locator("#ai-include-file-list").check();
+  await page.locator("#ai-include-settings").check();
+  await expect(page.locator("#ai-preview")).toBeHidden();
+  await page.locator("#ai-preview-button").click();
+  const { project } = await sentContext();
+  expect(project.files).toEqual(expect.arrayContaining([expect.objectContaining({ path: "src/top_tb.v", bytes: expect.any(Number) })]));
+  expect(project.settings.top).toBe("top");
   expect(requests).toHaveLength(0);
+});
+
+test("missing finish reason shows a read-only notice but cannot produce changes", async ({ page }) => {
+  const reply = proposalReply([{ path: "src/top.v", content: "module changed; endmodule", reason: "例" }]);
+  await prepareChat(page, { reply, finishReason: null });
+  await previewAndSend(page);
+  await expect(page.locator("#ai-chat-response")).toHaveText(reply);
+  await expect(page.locator("#ai-incomplete-response")).toHaveText("応答が途中で終わった可能性があります。");
+  await expect(page.locator("#ai-incomplete-response")).toBeVisible();
+  await expect(page.locator("#ai-history-messages")).toBeEmpty();
+  await expect(page.locator(".ai-proposal")).toHaveCount(0);
+  await page.locator("#ai-skill").selectOption("change");
+  await page.locator("#ai-preview-button").click();
+  await page.locator("#ai-send").click();
+  await expect(page.locator("#ai-chat")).toHaveAttribute("data-state", "failed");
+  await expect(page.locator("#ai-incomplete-response")).toBeHidden();
+  await expect(page.locator(".ai-proposal")).toHaveCount(0);
 });
 
 test("streaming is visible, stop aborts, and partial fenced changes can never be applied", async ({ page }) => {
   await slowChat(page);
   await prepareChat(page, { reply: proposalReply([{ path: "src/top.v", content: "module changed; endmodule", reason: "test" }]) });
+  await page.locator("#ai-skill").selectOption("change");
   const before = await projectFile(page);
   await page.locator("#ai-prompt").fill("変更を提案してください。"); await page.locator("#ai-preview-button").click(); await page.locator("#ai-send").click();
   await expect(page.locator("#ai-chat")).toHaveAttribute("data-state", "streaming");
@@ -1083,6 +1131,7 @@ test("per-file decisions, batch apply and undo preserve one revision and stale a
   await prepareChat(page, { reply: proposalReply([{ path: "src/top.v", content: changed, reason: "配線の例" }, { path: "tests/new.v", content: "module new_tb; endmodule\n", reason: "テストの例" }]) });
   const before = await projectFile(page);
   await page.locator("#synthesis-button").click(); await expect(page.locator("#synthesis-stage")).toHaveText("ビルド完了", { timeout: 120000 });
+  await page.locator("#ai-skill").selectOption("change");
   await previewAndSend(page, "変更を提案してください。");
   await expect(page.locator(".ai-proposal pre").first()).toContainText("@@");
   await page.locator('.ai-proposal[data-path="tests/new.v"] button').filter({ hasText: "却下" }).click();
@@ -1118,14 +1167,25 @@ test("per-file decisions, batch apply and undo preserve one revision and stale a
 
 test("malicious paths are visible and cannot be selected or applied", async ({ page }) => {
   await prepareChat(page, { reply: proposalReply([{ path: "../secret.v", content: "bad" }, { path: "constraints/tangnano9k.cst", content: "bad pins" }, { path: "libraries/demo/sources/x.v", content: "bad library" }]) });
+  await page.locator("#ai-skill").selectOption("change");
   const before = await projectFile(page); await previewAndSend(page);
   await expect(page.locator("#ai-rejected-paths")).toContainText("適用できないパス");
   await expect(page.locator("#ai-rejected-paths")).toContainText("ピン設定");
   await expect(page.locator("#ai-proposals")).toBeHidden(); expect(await projectFile(page)).toBe(before);
 });
 
+test("read-only consultation displays text without an applicable proposal", async ({ page }) => {
+  await prepareChat(page, { reply: proposalReply([{ path: "src/top.v", content: "module changed; endmodule", reason: "test" }]) });
+  const before = await projectFile(page);
+  await previewAndSend(page);
+  await expect(page.locator("#ai-chat-response")).toContainText("gogo-fpga-changes");
+  await expect(page.locator("#ai-proposals")).toBeHidden();
+  expect(await projectFile(page)).toBe(before);
+});
+
 test("changed files block applying a previously received proposal", async ({ page }) => {
   await prepareChat(page, { reply: proposalReply([{ path: "src/top.v", content: "module changed; endmodule", reason: "test" }]) });
+  await page.locator("#ai-skill").selectOption("change");
   await previewAndSend(page);
   await page.locator(".cm-content").click(); await page.keyboard.press("Control+End"); await page.keyboard.type("\n// keep this edit");
   await page.locator(".ai-proposal button").filter({ hasText: "この変更を適用" }).click(); await page.locator("#ai-apply-selected").click();

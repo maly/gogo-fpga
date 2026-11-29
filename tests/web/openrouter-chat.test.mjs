@@ -3,15 +3,58 @@ import test from "node:test";
 import { CHAT_URL, createChatPreview, createSseParser, sendChatPreview, selectableFiles, utf8Header } from "../../web/lib/openrouter-chat.mjs";
 
 const token = (text) => `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\r\n\r\n`;
-const data = `: OPENROUTER PROCESSING\r\n\r\n${token("午後")}${token("のFPGA")}data: [DONE]\r\n\r\n`;
+const finish = choice => `data: ${JSON.stringify({ choices: [choice] })}\r\n\r\n`;
+const data = `: OPENROUTER PROCESSING\r\n\r\n${token("午後")}${token("のFPGA")}${finish({ finish_reason: "stop" })}data: [DONE]\r\n\r\n`;
+
+test("a terminal marker does not turn refusals or truncated output into a completed answer", async () => {
+  for (const [choices, code] of [
+    [[{ finish_reason: "length" }], "truncated"],
+    [[{ finish_reason: "content_filter" }], "refusal"],
+    [[{ delta: { refusal: "no" }, finish_reason: "stop" }], "refusal"],
+    [[{ finish_reason: "error" }], "provider"],
+    [[{ finish_reason: "unknown" }], "response"],
+    [[{ finish_reason: "stop" }, { finish_reason: "length" }], "response"],
+  ]) {
+    const body = token("partial") + choices.map(finish).join("") + "data: [DONE]\n\n";
+    await assert.rejects(sendChatPreview(preview(), { key: "fixture", fetchImpl: async () => response([new TextEncoder().encode(body)]) }), { code });
+  }
+});
 const preview = () => createChatPreview({ model: "openrouter/auto", prompt: "説明してください", origin: "https://example.test", files: [["src/top.v", "module top; endmodule"]] });
+test("missing finish reason preserves only nonempty read-only text without completing tools or usage", async () => {
+  const done = "data: [DONE]\n\n";
+  const options = body => ({
+    key: "fixture", fetchImpl: async () => response([new TextEncoder().encode(body + done)]),
+    onToolCalls: () => assert.fail("incomplete tool calls"),
+    onUsage: () => assert.fail("incomplete usage"),
+  });
+  let incomplete = 0;
+  for (const reason of ["", finish({ finish_reason: null })]) {
+    assert.equal(await sendChatPreview(preview(), {
+      ...options(token("読める部分") + reason), onIncomplete: () => { incomplete++; },
+    }), "読める部分");
+  }
+  assert.equal(incomplete, 2);
+  for (const skill of ["change", "testbench", "formal"]) {
+    const proposal = createChatPreview({ model: "openrouter/auto", prompt: "変更してください", skill, origin: "https://example.test" });
+    await assert.rejects(sendChatPreview(proposal, options(token("変更案"))), { code: "response" });
+  }
+  await assert.rejects(sendChatPreview(preview(), options("")), { code: "response" });
+  await assert.rejects(sendChatPreview(preview(), options(token("一部") + finish({ delta: {
+    tool_calls: [{ index: 0, id: "read_0", function: { name: "list_files", arguments: "{}" } }],
+  } }))), { code: "response" });
+});
 test("preview includes skill and content-free project summary, exposing only selected file contents", () => {
   const files = new Map([["src/top.v", "module top; endmodule"], ["tests/private.v", "unselected secret"]]);
-  const p = createChatPreview({ model: "x", prompt: "相談", skill: "review", project: { name: "blink", board: "tangnano1k", top: "top", files }, files: [["src/top.v", files.get("src/top.v")]], origin: "https://example.test" });
+  const options = { model: "x", prompt: "相談", skill: "review", project: { name: "blink", board: "tangnano1k", top: "top", files }, files: [["src/top.v", files.get("src/top.v")]], origin: "https://example.test" };
+  const p = createChatPreview(options);
   const user = JSON.parse(p.user);
   assert.equal(user.skill, "review");
-  assert.equal(user.project.name, "blink");
-  assert.equal(user.project.files.length, 2);
+  assert.deepEqual(Object.keys(user.project), ["board", "languages"]);
+  assert.doesNotMatch(p.body, /blink|tests\/private\.v/);
+  const explicit = JSON.parse(createChatPreview({ ...options, includeFileList: true, includeSettings: true }).user);
+  assert.equal(explicit.project.settings.name, "blink");
+  assert.equal(explicit.project.files.length, 2);
+  assert.ok(!JSON.stringify(explicit).includes("unselected secret"));
   assert.equal(user.files.length, 1);
   assert.ok(!p.body.includes("unselected secret"));
   assert.ok(!JSON.parse(p.body).messages[0].content.includes("gogo-fpga-changes"));
@@ -60,7 +103,7 @@ test("transport preserves preview bytes and handles multibyte UTF-8 split at eve
 test("context excludes libraries, binary extensions/values, malformed paths and control bytes", () => {
   const files = new Map([["src/top.v", "module top; endmodule"], ["libraries/a/sources/x.v", "library"], ["build/top.fs", "binary"], ["src/bin.v", new Uint8Array([0])], ["src/nul.v", "a\0"], ["../secret.v", "secret"]]);
   assert.deepEqual(selectableFiles(files).map(([p]) => p), ["src/top.v"]);
-  const p = createChatPreview({ model: "x", prompt: "help", files: [...files], history: [{ role: "user", content: "old" }, { role: "assistant", content: "answer" }], origin: "https://example.test" });
+  const p = createChatPreview({ model: "x", prompt: "help", files: [...files], includeHistory: true, resendHistory: true, history: [{ role: "user", content: "old" }, { role: "assistant", content: "answer" }], origin: "https://example.test" });
   const parsed = JSON.parse(p.body);
   assert.equal(parsed.messages.length, 4);
   assert.deepEqual(JSON.parse(parsed.messages[3].content).files.map((f) => f.path), ["src/top.v"]);

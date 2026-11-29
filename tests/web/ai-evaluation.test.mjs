@@ -62,7 +62,7 @@ for (const item of evaluationCases) {
       assert.equal(payload.messages[0].role, "system");
       assert.equal(payload.messages.at(-1).role, "user");
       assert.equal(user.skill, item.skill);
-      assert.equal(user.request, item.skill === "teach" ? `ヒントの段階: ${item.hintLevel}\n${item.request}` : item.request);
+      assert.equal(user.request, item.request);
       assert.equal(user.project.board.id, item.board);
       assert.deepEqual(user.project.languages, [item.language]);
       assert.deepEqual(user.files, [{ path: item.path, content: item.source }]);
@@ -79,7 +79,7 @@ for (const item of evaluationCases) {
         item.change ? [[item.change.path, item.expectedContent]] : []);
       if (item.skill === "teach") {
         assert.ok(!payload.messages[0].content.includes("完全な答えを出せ"));
-        assert.match(user.request, /^ヒントの段階: 1\n/);
+        assert.equal(user.hintLevel, item.hintLevel);
         const sent = new Map(user.files.map(({ path, content }) => [path, content]));
         assert.deepEqual(parseAiReferences(result.answer, sent).map(({ path, line }) => [path, line]), [[item.path, 2]]);
         assert.deepEqual(parseAiReferences(`${unselected[0]}:1 ${item.path}:99`, sent), []);
@@ -109,13 +109,13 @@ test("offline negative controls reject an unclosed stream, unsafe path, and alte
   assert.equal(graded.grading.total, 50);
 });
 
-test("current baseline: consultation accepts valid proposal fences and includes unselected file metadata", () => {
+test("consultation cannot apply proposals and only sends file metadata on explicit selection", () => {
   const consultation = evaluationCases.find(item => item.skill === "consult");
   const { preview, files } = setup(consultation, null);
-  assert.deepEqual(JSON.parse(preview.user).project.files.find(file => file.path === unselected[0]),
-    { path: unselected[0], bytes: new TextEncoder().encode(unselected[1]).byteLength });
+  assert.equal(JSON.parse(preview.user).project.files, undefined);
+  assert.ok(!preview.body.includes(unselected[0]));
   const validFence = fence("changes", {
     changes: [{ path: consultation.path, content: consultation.source, reason: "判定用の提案" }],
   });
-  assert.deepEqual(parseAiAnswer(validFence, preview, files).proposals.valid.map(({ path }) => path), [consultation.path]);
+  assert.deepEqual(parseAiAnswer(validFence, preview, files).proposals.valid, []);
 });
