@@ -81,6 +81,7 @@ git clone https://github.com/uist1idrju3i/gogo-fpga.git
 cd gogo-fpga
 git submodule update --init --depth 1
 git -C third_party/vexriscv submodule update --init --depth 1 -- pythondata_cpu_vexriscv/verilog/ext/VexRiscv
+git -C vendor/yosys submodule update --init --depth 1 -- abc libs/cxxopts libs/fmt libs/tomlplusplus libs/boost_regex libs/symfpu
 git -C vendor/emsdk fetch --depth=1 --tags origin  # build-wasm.sh に必要な emsdk のタグを取得。CI の build.yml と同じ
 npm ci
 scripts/build-wasm.sh
