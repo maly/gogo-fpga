@@ -1,6 +1,6 @@
 ---
 name: jisx0213-text
-description: Use when writing text into 午後のFPGA files to stay within JIS X 0213:2004 and avoid out-of-range characters (simplified Chinese characters, emoji, special symbols), allowing exceptions only for upstream-derived files and quotations of original text. Also use when the CI JIS X 0213 check fails or warns, when adding quotations or upstream files, or when editing `.github/jisx0213-allowlist.tsv`.
+description: Use when writing text into Afternoon FPGA files to stay within JIS X 0213:2004 and avoid out-of-range characters (simplified Chinese characters, emoji, special symbols), allowing exceptions only for upstream-derived files and quotations of original text. Also use when the CI JIS X 0213 check fails or warns, when adding quotations or upstream files, or when editing `.github/jisx0213-allowlist.tsv`.
 ---
 
 # jisx0213-text (character range and exceptions)

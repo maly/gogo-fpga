@@ -9,11 +9,8 @@ const CJK = /[\u3040-\u30ff\u4e00-\u9fff]/;
 // Every entry must match at least one line, so stale entries fail too.
 const ALLOWED = [
   { file: "ide.mjs", pattern: /(\/\/|\/\*)/, reason: "Japanese code comments" },
-  { file: "lib/ai-chat-ui.mjs", pattern: /午後のFPGA/, reason: "product name in the OpenRouter header preview" },
   { file: "lib/libraries.mjs", pattern: /.*/, reason: "internal assert() invariant messages; not a normal UI path" },
   { file: "lib/library-selector.mjs", pattern: /依存:/, reason: "dependency prefix in the library details" },
-  { file: "lib/openrouter-auth.mjs", pattern: /午後のFPGA/, reason: "product name" },
-  { file: "lib/openrouter-chat.mjs", pattern: /午後のFPGA/, reason: "product name" },
   { file: "lib/openrouter-models.mjs", pattern: /(\/\/|\/\*)/, reason: "Japanese code comments" },
   { file: "lib/workflow-ui.mjs", pattern: /(workflow\.|未実行)/, reason: "Japanese status sentinels received from callers and mapped to dictionary keys" },
 ];

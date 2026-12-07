@@ -1,6 +1,6 @@
 ---
 name: vendor-update
-description: Use when adding or updating 午後のFPGA dependencies (vendor/ and third_party/ submodules, emsdk, GitHub Actions, npm, fixture pip packages) or when reviewing Dependabot PRs and updates found by the "fixed version update check". Read all change history, and compare adoption, licenses, build reproducibility and virtual USB/E2E regressions before and after the update.
+description: Use when adding or updating Afternoon FPGA dependencies (vendor/ and third_party/ submodules, emsdk, GitHub Actions, npm, fixture pip packages) or when reviewing Dependabot PRs and updates found by the "fixed version update check". Read all change history, and compare adoption, licenses, build reproducibility and virtual USB/E2E regressions before and after the update.
 ---
 
 # vendor-update (dependency updates)

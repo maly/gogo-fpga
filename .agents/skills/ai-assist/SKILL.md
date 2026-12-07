@@ -1,6 +1,6 @@
 ---
 name: ai-assist
-description: Use when changing 午後のFPGA AI consultation, purpose-specific instructions, the OpenRouter connection, pre-send content review, or applying and reverting change proposals. Preserve the destination, keys, material boundaries and proposal safety checks, and verify with unit tests and the screen.
+description: Use when changing Afternoon FPGA AI consultation, purpose-specific instructions, the OpenRouter connection, pre-send content review, or applying and reverting change proposals. Preserve the destination, keys, material boundaries and proposal safety checks, and verify with unit tests and the screen.
 ---
 
 # ai-assist (changing AI features)

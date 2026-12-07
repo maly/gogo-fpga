@@ -1,6 +1,6 @@
 ---
 name: document-structure
-description: Use when adding, revising or splitting 午後のFPGA documents. Split by purpose, reader and topic, and keep indexes, old links, originals, licenses, experiment conditions and failure records. Also covers the size check and reasoned exceptions.
+description: Use when adding, revising or splitting Afternoon FPGA documents. Split by purpose, reader and topic, and keep indexes, old links, originals, licenses, experiment conditions and failure records. Also covers the size check and reasoned exceptions.
 ---
 
 # document-structure (document organization and splitting)

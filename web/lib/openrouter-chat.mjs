@@ -59,7 +59,7 @@ export function createChatPreview({ model, prompt, skill = "consult", hintLevel 
   } : {}), ...(toolsEnabled ? { tools: toolDefinitions(), tool_choice: "auto", provider: { require_parameters: true } } : {}) }, null, 2);
   if (chatByteLength(body) > MAX_CHAT_BYTES) throw new ChatError("size");
   return Object.freeze({ url: CHAT_URL, body, bytes: chatByteLength(body),
-    user, skill, structured, toolsEnabled, mode, headers: Object.freeze({ "Content-Type": "application/json", "X-OpenRouter-Title": utf8Header("午後のFPGA"), "HTTP-Referer": origin }) });
+    user, skill, structured, toolsEnabled, mode, headers: Object.freeze({ "Content-Type": "application/json", "X-OpenRouter-Title": utf8Header(t("app.title")), "HTTP-Referer": origin }) });
 }
 
 export function toolResultPreview(selected, calls, results, content = null, files = new Map()) {

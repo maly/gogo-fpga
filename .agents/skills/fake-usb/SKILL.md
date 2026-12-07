@@ -1,6 +1,6 @@
 ---
 name: fake-usb
-description: Use when extending or fixing the virtual devices used by the 午後のFPGA flashing feature (FT2232/MPSSE, GOWIN TAP and NOR flash in tests/sim/fake-webusb.mjs), when a virtual USB test fails, or when confirming a new operation or board on virtual USB. Match upstream procedures and confirm with negative controls that failures can be detected.
+description: Use when extending or fixing the virtual devices used by the Afternoon FPGA flashing feature (FT2232/MPSSE, GOWIN TAP and NOR flash in tests/sim/fake-webusb.mjs), when a virtual USB test fails, or when confirming a new operation or board on virtual USB. Match upstream procedures and confirm with negative controls that failures can be detected.
 ---
 
 # fake-usb (extending virtual devices)

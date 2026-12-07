@@ -1,6 +1,6 @@
 Japanese: [RESEARCH.md](RESEARCH.md)
 
-# 午後のFPGA research record
+# Afternoon FPGA research record
 
 ## 1. Purpose and target boards
 
@@ -67,7 +67,7 @@ Surfer WASM build tools:
 | wasm-bindgen-cli | 0.2.118 | `00b519c9fc2d6e087265da1a00f29160bfcc6a823993482bc2e691910287427b` | `https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.118/wasm-bindgen-0.2.118-x86_64-unknown-linux-musl.tar.gz` |
 | binaryen | version_133 | `2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489` | `https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz` |
 
-Surfer's version and date are derived from Surfer's pin and its commit date, not from 午後のFPGA's HEAD. The problem that the copied source referenced the parent Git, and the conditions for a reproducible build, are recorded in [S12C](docs/experiments/S12C-surfer-reproducibility.md).
+Surfer's version and date are derived from Surfer's pin and its commit date, not from Afternoon FPGA's HEAD. The problem that the copied source referenced the parent Git, and the conditions for a reproducible build, are recorded in [S12C](docs/experiments/S12C-surfer-reproducibility.md).
 
 Because Dependabot cannot reach `developer.intra2net.com` for libftdi, we check the upstream tip from the URL and branch in `.gitmodules` and monitor it with the "fixed version update check" workflow.
 

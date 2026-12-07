@@ -2,7 +2,7 @@
 
 Japanese: [AGENTS.md](AGENTS.md)
 
-These are the rules that every AI agent and human working in this repository, "午後のFPGA", must follow. They apply to Devin, Codex, Claude Code and similar tools.
+These are the rules that every AI agent and human working in this repository, "Afternoon FPGA", must follow. They apply to Devin, Codex, Claude Code and similar tools.
 
 ## 1. main branch
 
@@ -14,7 +14,7 @@ These are the rules that every AI agent and human working in this repository, "�
 
 ## 2. Language and formatting
 
-- Documentation, Issue and Pull Request titles and bodies, and commit messages are written in Japanese. The wording of the web screen is Japanese as well. English versions (-EN) exist for AGENTS, README, RESEARCH and SECURITY; the Japanese original is authoritative.
+- Documentation, Issue and Pull Request titles and bodies, and commit messages are written in Japanese. Web screen wording is Japanese and English. English versions (-EN) exist for AGENTS, README, RESEARCH and SECURITY; the Japanese original is authoritative.
 - Code, identifiers, file names and commands stay in English.
 - After writing Japanese prose, polish its readability with the proofreading skill "yomiyasu" (see below).
 - Characters in tracked text files stay within JIS X 0213:2004. The `agent-docs` CI workflow checks this.

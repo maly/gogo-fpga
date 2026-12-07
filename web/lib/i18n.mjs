@@ -11,6 +11,7 @@ const TEXT_ATTRIBUTES = [
   ["data-i18n-title", "i18nTitle", "title"],
   ["data-i18n-aria-label", "i18nAriaLabel", "aria-label"],
   ["data-i18n-empty-text", "i18nEmptyText", "data-empty"],
+  ["data-i18n-content", "i18nContent", "content"],
 ];
 
 function storage() {

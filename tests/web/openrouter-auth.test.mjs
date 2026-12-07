@@ -7,6 +7,9 @@ import {
   completeOpenRouterLogin, scrubCallbackUrl, PKCE_STORAGE_KEY,
   createKeyStore, createCredentialStorage, OpenRouterAuthError,
 } from "../../web/lib/openrouter-auth.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 function storage() {
   const entries = new Map();

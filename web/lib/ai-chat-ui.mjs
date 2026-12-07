@@ -182,7 +182,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     });
     renderModelDetails();
     q("ai-preview-target").textContent = t("ai.chat.previewTarget", { url: preview.url, bytes: preview.bytes });
-    q("ai-preview-headers").textContent = JSON.stringify({ ...preview.headers, "X-OpenRouter-Title": "午後のFPGA" }, null, 2);
+    q("ai-preview-headers").textContent = JSON.stringify({ ...preview.headers, "X-OpenRouter-Title": t("app.title") }, null, 2);
     send("preview_requested", { context_valid: true }); controls(); q("ai-preview-body").focus();
     q("ai-preview-body").setSelectionRange(0, 0); q("ai-preview-body").scrollTop = 0;
   }

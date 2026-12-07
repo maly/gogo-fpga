@@ -1,6 +1,6 @@
 Japanese: [README.md](README.md)
 
-# 午後のFPGA
+# Afternoon FPGA
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/uist1idrju3i/gogo-fpga)
 

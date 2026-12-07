@@ -1,6 +1,6 @@
 ---
 name: experiment-record
-description: Use when planning, running or recording experiments, measurements and comparisons in 午後のFPGA (Emscripten build options, flashing time on virtual USB, WASM size, before/after dependency updates and similar). Keep conditions, procedure, raw values, conclusions and failed trials in docs/experiments/ so another person can rerun them.
+description: Use when planning, running or recording experiments, measurements and comparisons in Afternoon FPGA (Emscripten build options, flashing time on virtual USB, WASM size, before/after dependency updates and similar). Keep conditions, procedure, raw values, conclusions and failed trials in docs/experiments/ so another person can rerun them.
 ---
 
 # experiment-record (recording experiments)

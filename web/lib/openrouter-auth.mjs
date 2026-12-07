@@ -1,3 +1,5 @@
+import { t } from "./i18n.mjs";
+
 export const PKCE_STORAGE_KEY = "gogo-fpga.openrouter.pkce";
 const ORIGIN = "https://openrouter.ai";
 
@@ -34,7 +36,7 @@ export async function beginOpenRouterLogin({
     const url = new URL("/auth", ORIGIN);
     url.search = new URLSearchParams({
       callback_url: location.origin + location.pathname,
-      code_challenge: challenge, code_challenge_method: "S256", state, key_label: "午後のFPGA",
+      code_challenge: challenge, code_challenge_method: "S256", state, key_label: t("app.title"),
     });
     storage.setItem(PKCE_STORAGE_KEY, JSON.stringify({ verifier, state, createdAt: now() }));
     return url.href;
