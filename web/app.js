@@ -21,6 +21,7 @@ import { initializeOpenRouterUI } from "./lib/openrouter-ui.mjs";
 import { initializePublicationInfo } from "./lib/publication-info.mjs";
 import { createProposalEditor, initializeAiChatUI } from "./lib/ai-chat-ui.bundle.mjs";
 import { applyTranslations, getLanguage, loadDictionaries, setLanguage, t } from "./lib/i18n.mjs";
+import { initializePaneResizers } from "./lib/pane-resizer.mjs";
 
 await loadDictionaries();
 applyTranslations();
@@ -30,6 +31,7 @@ languageSelect.addEventListener("change", () => {
   setLanguage(languageSelect.value);
   location.reload();
 });
+initializePaneResizers(document.querySelector(".ide-layout"));
 
 const form = document.querySelector("#program-form");
 void initializePublicationInfo(document.querySelector("#publication-version"));

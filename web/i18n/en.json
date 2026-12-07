@@ -766,5 +766,7 @@
   "sim.noVcd": "No VCD was produced. Check the testbench's $dumpfile and $dumpvars.",
   "ide.logEmpty": "No log yet.",
   "app.title": "Afternoon FPGA",
-  "formal.sat.prepareFailed": "Formal preparation failed.{detail}"
+  "formal.sat.prepareFailed": "Formal preparation failed.{detail}",
+  "resizer.filesAria": "Change the file pane width",
+  "resizer.boardAria": "Change the settings pane width"
 }

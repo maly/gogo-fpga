@@ -766,5 +766,7 @@
   "sim.noVcd": "VCD が出力されていません。testbench の $dumpfile と $dumpvars を確かめてください。",
   "ide.logEmpty": "ログはまだありません。",
   "app.title": "午後のFPGA",
-  "formal.sat.prepareFailed": "形式検証の準備に失敗しました。{detail}"
+  "formal.sat.prepareFailed": "形式検証の準備に失敗しました。{detail}",
+  "resizer.filesAria": "ファイル一覧の幅を変える",
+  "resizer.boardAria": "設定ペインの幅を変える"
 }
