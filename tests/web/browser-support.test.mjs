@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { browserSupportMessage, checkBrowserSupport } from "../../web/lib/browser-support.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("en");
 
 function supported() {
   return { navigator: { usb: { requestDevice() {} } }, crossOriginIsolated: true,
@@ -9,7 +12,7 @@ function supported() {
 
 test("supported browser needs no guidance", () => {
   assert.deepEqual(checkBrowserSupport(supported()), []);
-  assert.equal(browserSupportMessage([]), "このブラウザーを利用できます。");
+  assert.equal(browserSupportMessage([]), "This browser is supported.");
 });
 
 test("missing JSPI recommends a compatible browser, not localhost", () => {
@@ -18,7 +21,7 @@ test("missing JSPI recommends a compatible browser, not localhost", () => {
     delete environment.WebAssembly[name];
     const missing = checkBrowserSupport(environment);
     assert.deepEqual(missing, ["WebAssembly JSPI"]);
-    assert.match(browserSupportMessage(missing), /Chrome 137 以降/);
+    assert.match(browserSupportMessage(missing), /Chrome 137 or later/);
     assert.doesNotMatch(browserSupportMessage(missing), /localhost|COOP/);
   }
 });
@@ -28,14 +31,14 @@ test("absent WebAssembly is detected without accessing its properties", () => {
   delete environment.WebAssembly;
   assert.deepEqual(checkBrowserSupport(environment), ["WebAssembly"]);
   const message = browserSupportMessage(checkBrowserSupport(environment));
-  assert.match(message, /サイトの設定で WebAssembly を許可/);
+  assert.match(message, /Allow WebAssembly in the site settings/);
   assert.doesNotMatch(message, /localhost|JSPI/);
 });
 
 test("isolation and WebUSB failures give their own guidance and combine", () => {
   const environment = supported();
   environment.crossOriginIsolated = false;
-  assert.match(browserSupportMessage(checkBrowserSupport(environment)), /COOP\/COEP ヘッダー.*localhost/);
+  assert.match(browserSupportMessage(checkBrowserSupport(environment)), /COOP\/COEP headers.*localhost/);
   assert.doesNotMatch(browserSupportMessage(checkBrowserSupport(environment)), /Chrome 137/);
   delete environment.navigator;
   const message = browserSupportMessage(checkBrowserSupport(environment));
