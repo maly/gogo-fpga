@@ -75,6 +75,10 @@ test("applyTranslations fills text and attribute targets", () => {
   assert.deepEqual(aria.attributes, { "aria-label": "Beta" });
 });
 
+test("applyTranslations without a document is a no-op", () => {
+  assert.doesNotThrow(() => applyTranslations());
+});
+
 test("Japanese and English dictionaries have the same keys and placeholders", () => {
   assert.deepEqual(Object.keys(ja).sort(), Object.keys(en).sort());
   const placeholders = (value) => [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();

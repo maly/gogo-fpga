@@ -71,7 +71,7 @@ export function t(key, params = {}) {
     Object.hasOwn(params, name) ? String(params[name]) : match);
 }
 
-export function applyTranslations(root) {
+export function applyTranslations(root = globalThis.document) {
   if (!root) return;
   for (const [selector, datasetKey, attribute] of TEXT_ATTRIBUTES) {
     for (const element of root.querySelectorAll(`[${selector}]`)) {
