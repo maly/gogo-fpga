@@ -1,5 +1,5 @@
 const STORAGE_KEY = "gogo-fpga.ui-language";
-const SUPPORTED = ["ja", "en"];
+const SUPPORTED = ["ja", "en", "cs"];
 const STATE_KEY = "__gogoFpgaI18nState";
 // Bundled copies of this module (editor, AI chat, project zip/store) must share
 // one state, otherwise a bundle gets its own empty dictionaries.
@@ -27,7 +27,10 @@ export function detectLanguage({
   navigatorLanguage = globalThis.navigator?.language,
 } = {}) {
   if (SUPPORTED.includes(stored)) return stored;
-  return String(navigatorLanguage ?? "").toLowerCase().startsWith("ja") ? "ja" : "en";
+  const tag = String(navigatorLanguage ?? "").toLowerCase();
+  if (tag.startsWith("ja")) return "ja";
+  if (tag.startsWith("cs")) return "cs";
+  return "en";
 }
 
 export function setDictionaries(next) {
@@ -51,8 +54,8 @@ export async function loadDictionaries(baseUrl = "./i18n/") {
     if (!response.ok) throw new Error(`failed to load ${lang}.json: ${response.status}`);
     return response.json();
   };
-  const [ja, en] = await Promise.all([load("ja"), load("en")]);
-  setDictionaries({ ja, en });
+  const [ja, en, cs] = await Promise.all(SUPPORTED.map(load));
+  setDictionaries({ ja, en, cs });
   state.language = detectLanguage();
   document.documentElement.lang = state.language;
 }

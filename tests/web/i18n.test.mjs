@@ -12,27 +12,30 @@ import {
 
 const ja = JSON.parse(readFileSync(new URL("../../web/i18n/ja.json", import.meta.url), "utf8"));
 const en = JSON.parse(readFileSync(new URL("../../web/i18n/en.json", import.meta.url), "utf8"));
+const cs = JSON.parse(readFileSync(new URL("../../web/i18n/cs.json", import.meta.url), "utf8"));
 
 test("language detection prefers the stored choice, then the browser language", () => {
   assert.equal(detectLanguage({ stored: "ja", navigatorLanguage: "en-US" }), "ja");
   assert.equal(detectLanguage({ stored: "en", navigatorLanguage: "ja-JP" }), "en");
   assert.equal(detectLanguage({ stored: null, navigatorLanguage: "ja-JP" }), "ja");
-  assert.equal(detectLanguage({ stored: null, navigatorLanguage: "cs-CZ" }), "en");
+  assert.equal(detectLanguage({ stored: null, navigatorLanguage: "cs-CZ" }), "cs");
+  assert.equal(detectLanguage({ stored: "cs", navigatorLanguage: "ja-JP" }), "cs");
   assert.equal(detectLanguage({ stored: "xx", navigatorLanguage: "en" }), "en");
-  assert.equal(detectLanguage({ stored: null, navigatorLanguage: undefined }), "en");
+  assert.equal(detectLanguage({ stored: null, navigatorLanguage: null }), "en");
 });
 
 test("dictionaries must be plain objects for both languages", () => {
   assert.throws(() => setDictionaries({ ja: {}, en: [] }), TypeError);
   assert.throws(() => setDictionaries({ ja: "x", en: {} }), TypeError);
   assert.throws(() => setDictionaries({ ja: {} }), TypeError);
-  setDictionaries({ ja, en });
+  setDictionaries({ ja, en, cs });
 });
 
 test("t translates, interpolates and falls back to English then the key", () => {
   setDictionaries({
     ja: { "greeting": "こんにちは {name}", "onlyJa": "日本語だけ" },
     en: { "greeting": "Hello {name}", "onlyEn": "English only" },
+    cs: { "greeting": "Dobrý den, {name}" },
   });
   setLanguage("ja");
   assert.equal(t("greeting", { name: "Ada" }), "こんにちは Ada");
@@ -68,7 +71,7 @@ test("applyTranslations fills text and attribute targets", () => {
       }[selector] ?? [];
     },
   };
-  setDictionaries({ ja: {}, en: { a: "Alpha", b: "Beta" } });
+  setDictionaries({ ja: {}, en: { a: "Alpha", b: "Beta" }, cs: {} });
   setLanguage("en");
   applyTranslations(root);
   assert.equal(text.textContent, "Alpha");
@@ -82,10 +85,12 @@ test("applyTranslations without a document is a no-op", () => {
   assert.doesNotThrow(() => applyTranslations());
 });
 
-test("Japanese and English dictionaries have the same keys and placeholders", () => {
+test("Japanese, English and Czech dictionaries have the same keys and placeholders", () => {
   assert.deepEqual(Object.keys(ja).sort(), Object.keys(en).sort());
+  assert.deepEqual(Object.keys(cs).sort(), Object.keys(en).sort());
   const placeholders = (value) => [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
   for (const key of Object.keys(en)) {
     assert.deepEqual(placeholders(ja[key]), placeholders(en[key]), key);
+    assert.deepEqual(placeholders(cs[key]), placeholders(en[key]), key);
   }
 });
