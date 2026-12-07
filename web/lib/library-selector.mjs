@@ -1,13 +1,18 @@
 import { inspectInstalledLibraries, prepareLibrarySelection, resolveLibraryClosure } from "./libraries.mjs";
 import { changeProjectLibraries } from "./project.mjs";
 import { BOARDS } from "./boards.mjs";
+import { t } from "./i18n.mjs";
 
-const BOARD_STATES = {
-  confirmed: "確認済み",
-  "capacity-exceeded": "容量超過",
-  "frontend-unsupported": "フロントエンド非対応",
-  unverified: "未検証",
+const BOARD_STATE_KEYS = {
+  confirmed: "library.state.confirmed",
+  "capacity-exceeded": "library.state.capacityExceeded",
+  "frontend-unsupported": "library.state.frontendUnsupported",
+  unverified: "library.state.unverified",
 };
+
+function boardState(value) {
+  return t(BOARD_STATE_KEYS[value] ?? "library.status.unsupported");
+}
 
 export function createLibrarySelector(container, { getWorkspace, getBoard, canChange, beforeChange, onChange, onBusy }) {
   const status = container.querySelector("[data-library-status]");
@@ -19,9 +24,9 @@ export function createLibrarySelector(container, { getWorkspace, getBoard, canCh
 
   async function load(path) {
     const url = new URL(path, base);
-    if (url.origin !== location.origin || !url.href.startsWith(base.href)) throw new Error("資材は同一オリジンの専用領域から読み込んでください。");
+    if (url.origin !== location.origin || !url.href.startsWith(base.href)) throw new Error(t("library.sameOrigin"));
     const response = await fetch(url, { redirect: "error" });
-    if (!response.ok) throw new Error(`資材を取得できません（HTTP ${response.status}）。`);
+    if (!response.ok) throw new Error(t("library.fetchFailed", { status: response.status }));
     return new Uint8Array(await response.arrayBuffer());
   }
 
@@ -51,14 +56,14 @@ export function createLibrarySelector(container, { getWorkspace, getBoard, canCh
       beforeChange();
       const catalog = remove ? null : await getCatalog();
       const entry = catalog?.entries.find(({ id }) => id === selection.id);
-      if (!remove && entry.deprecated && !window.confirm(`${entry.label} は保守終了です。固定版とライセンスを確認して利用しますか。`)) return;
+      if (!remove && entry.deprecated && !window.confirm(t("library.deprecatedConfirm", { label: entry.label }))) return;
       const add = remove ? null : await prepareLibrarySelection(catalog, selection, ({ asset }) => load(asset), {
         board: getBoard(), explicitSelections: [...original.project.libraries, selection],
       });
       const next = await changeProjectLibraries(original.project, original.files, { add, remove: remove ? selection : null });
-      if (original.project !== getWorkspace().project) throw new Error("プロジェクトが切り替わったため変更を中止しました。");
+      if (original.project !== getWorkspace().project) throw new Error(t("library.projectSwitched"));
       await onChange(next, original.project);
-      status.textContent = "依存ソースとライセンスを検査して保存しました。";
+      status.textContent = t("library.saved");
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -73,7 +78,7 @@ export function createLibrarySelector(container, { getWorkspace, getBoard, canCh
     const workspace = getWorkspace();
     if (!workspace.project) {
       list.replaceChildren();
-      status.textContent = "プロジェクトを作成するか、zipから読み込んでください。";
+      status.textContent = t("library.noProject");
       return;
     }
     try {
@@ -85,14 +90,14 @@ export function createLibrarySelector(container, { getWorkspace, getBoard, canCh
       if (current !== version || workspace.project !== getWorkspace().project) return;
       list.replaceChildren();
       if (updateStatus) status.textContent = catalog
-        ? `${catalog.entries.length} 候補。未検証・非対応の候補も理由付きで表示します。`
-        : `カタログを利用できません: ${catalogError.message}`;
+        ? t("library.catalogCount", { count: catalog.entries.length })
+        : t("library.catalogUnavailable", { error: catalogError.message });
       for (const record of inspection.records) {
         const item = document.createElement("li");
         item.className = "installed-library";
         text(item, "strong", `${record.id}/${record.component}`);
-        text(item, "p", `${record.revision} / ${record.matched ? "配布カタログと一致" : catalog ? "持ち込みソース（現行カタログとは不一致）" : "同梱ソース（配布カタログとの照合なし）"}`);
-        const remove = text(item, "button", "選択を解除");
+        text(item, "p", `${record.revision} / ${record.matched ? t("library.matched") : catalog ? t("library.localSource") : t("library.bundledSource")}`);
+        const remove = text(item, "button", t("library.deselect"));
         remove.type = "button";
         remove.disabled = busy;
         remove.addEventListener("click", () => void change(record, true));
@@ -103,16 +108,16 @@ export function createLibrarySelector(container, { getWorkspace, getBoard, canCh
         item.className = "library-candidate";
         item.dataset.library = entry.id;
         const details = document.createElement("details");
-        const state = entry.status === "available" ? "検証済み部品あり" : entry.status === "unsupported" ? "非対応" : entry.status === "frontend-unsupported" ? "フロントエンド非対応" : "未検証";
-        text(details, "summary", `${entry.label} / ${entry.kind === "cpu" ? "CPU" : entry.kind === "verification" ? "検証用" : "ライブラリー"} / ${state}${entry.deprecated ? " / 保守終了" : ""}`);
-        text(details, "p", `HDL: ${entry.language} / ライセンス: ${entry.license.expression}`);
-        text(details, "p", `固定版: ${entry.source.revision}`);
-        const source = text(details, "a", "上流の取得元");
+        const state = entry.status === "available" ? t("library.status.available") : entry.status === "unsupported" ? t("library.status.unsupported") : entry.status === "frontend-unsupported" ? t("library.state.frontendUnsupported") : t("library.state.unverified");
+        text(details, "summary", `${entry.label} / ${entry.kind === "cpu" ? "CPU" : entry.kind === "verification" ? t("library.kind.verification") : t("library.kind.library")} / ${state}${entry.deprecated ? " / " + t("library.deprecated") : ""}`);
+        text(details, "p", t("library.hdlAndLicense", { language: entry.language, license: entry.license.expression }));
+        text(details, "p", t("library.pinnedVersion", { revision: entry.source.revision }));
+        const source = text(details, "a", t("library.upstreamSource"));
         source.href = entry.source.url;
         source.target = "_blank";
         source.rel = "noopener";
         for (const notice of entry.license.files) {
-          const link = text(details, "a", `許諾原文: ${notice.path}`);
+          const link = text(details, "a", t("library.licenseText", { path: notice.path }));
           link.href = new URL(notice.asset, base).href;
           link.target = "_blank";
           link.rel = "noopener";
@@ -121,13 +126,13 @@ export function createLibrarySelector(container, { getWorkspace, getBoard, canCh
         if (entry.reason) text(details, "p", entry.reason);
         for (const component of entry.components.length ? entry.components : [null]) {
           if (component) text(details, "h4", component.label);
-          text(details, "p", BOARDS.map(({ id, label }) => `${label}: ${BOARD_STATES[component?.boards[id]] ?? "非対応"}`).join(" / "));
-          const button = text(details, "button", component ? "プロジェクトへ追加" : "選択できません");
+          text(details, "p", BOARDS.map(({ id, label }) => `${label}: ${boardState(component?.boards[id])}`).join(" / "));
+          const button = text(details, "button", component ? t("library.add") : t("library.cannotSelect"));
           button.type = "button";
           let reason = entry.reason;
           try {
             if (!component) throw new Error(reason);
-            if (workspace.project.libraries.some(({ id, component: selected }) => id === entry.id && selected === component.id)) throw new Error("選択済みです。");
+            if (workspace.project.libraries.some(({ id, component: selected }) => id === entry.id && selected === component.id)) throw new Error(t("library.alreadySelected"));
             resolveLibraryClosure(catalog, [{ id: entry.id, component: component.id }], {
               board: getBoard(), explicitSelections: [...workspace.project.libraries, { id: entry.id }],
             });
@@ -137,11 +142,11 @@ export function createLibrarySelector(container, { getWorkspace, getBoard, canCh
           button.title = reason;
           if (reason) text(details, "p", reason);
           if (component) {
-            text(details, "p", "パラメーターは HDL のインスタンス側で指定します。");
+            text(details, "p", t("library.parametersHint"));
             for (const [name, value] of Object.entries(component.parameters ?? {})) {
-              text(details, "p", `パラメーターの参照値: ${name} = ${value}`);
+              text(details, "p", t("library.parameterValue", { name, value }));
             }
-            text(details, "p", `依存: ${component.dependencies.join(", ") || "なし"} / define: ${JSON.stringify(component.defines)}`);
+            text(details, "p", `依存: ${component.dependencies.join(", ") || t("library.none")} / define: ${JSON.stringify(component.defines)}`);
             button.addEventListener("click", () => void change({ id: entry.id, component: component.id }));
           }
         }
@@ -150,13 +155,13 @@ export function createLibrarySelector(container, { getWorkspace, getBoard, canCh
       }
       if (!catalog) {
         const retry = text(list, "li", "");
-        const button = text(retry, "button", "カタログを再取得");
+        const button = text(retry, "button", t("library.retry"));
         button.type = "button";
         button.disabled = busy;
         button.addEventListener("click", () => void refresh());
       }
     } catch (error) {
-      if (current === version) status.textContent = `カタログを利用できません: ${error.message}`;
+      if (current === version) status.textContent = t("library.catalogUnavailable", { error: error.message });
     }
   }
   return { refresh };

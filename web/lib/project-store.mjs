@@ -5,21 +5,22 @@ import {
   validateProjectName,
 } from "./project.mjs";
 import { exportProjectZip, importProjectZip } from "./project-zip.mjs";
+import { t } from "./i18n.mjs";
 
 function parseProjectJson(projectJson, name) {
   let project;
   try {
     project = JSON.parse(projectJson);
   } catch (error) {
-    throw new Error(`project.json を解析できません: ${name}`, { cause: error });
+    throw new Error(t("store.parseFailed", { name }), { cause: error });
   }
   project = migrateProject(project);
   const validation = validateProject(project);
   if (!validation.ok) {
-    throw new Error(`project.json の内容が不正です: ${validation.errors.join(" ")}`);
+    throw new Error(t("store.invalidProject", { errors: validation.errors.join(" ") }));
   }
   if (project.name !== name) {
-    throw new Error(`project.json のプロジェクト名が一致しません: ${name}`);
+    throw new Error(t("store.nameMismatch", { name }));
   }
   return project;
 }
@@ -52,7 +53,7 @@ export function createMemoryStore({ records = new Map() } = {}) {
       assertProjectName(name);
       const record = records.get(name);
       if (!record) {
-        throw new Error(`プロジェクトが見つかりません: ${name}`);
+        throw new Error(t("store.notFound", { name }));
       }
       const project = parseProjectJson(record.projectJson, name);
       const snapshot = await createProjectSnapshot(project, record.files);
@@ -74,7 +75,7 @@ export function createMemoryStore({ records = new Map() } = {}) {
 
 async function getProjectsDirectory(storage, create) {
   if (typeof storage?.getDirectory !== "function") {
-    throw new Error("このブラウザーでは OPFS を利用できません。");
+    throw new Error(t("store.noOpfs"));
   }
   const root = await storage.getDirectory();
   return root.getDirectoryHandle("projects", { create });
@@ -138,7 +139,7 @@ export function createOpfsStore(storage) {
         return (await listStoredProjects(projects)).length > 0;
       } catch (error) {
         if (error?.name === "NotFoundError") return false;
-        throw new Error("プロジェクトの保存先を確認できません。", { cause: error });
+        throw new Error(t("store.locationUnavailable"), { cause: error });
       }
     },
 
@@ -148,7 +149,7 @@ export function createOpfsStore(storage) {
         projects = await getProjectsDirectory(storage, false);
       } catch (error) {
         if (error?.name === "NotFoundError") return [];
-        throw new Error("プロジェクト一覧を読み込めません。", { cause: error });
+        throw new Error(t("store.listFailed"), { cause: error });
       }
 
       return listStoredProjects(projects);
@@ -166,7 +167,7 @@ export function createOpfsStore(storage) {
           const file = await archive.getFile();
           if (file.size > 0) {
             const loaded = await importProjectZip(new Uint8Array(await file.arrayBuffer()));
-            if (loaded.project.name !== name) throw new Error("プロジェクト名が一致しません。");
+            if (loaded.project.name !== name) throw new Error(t("store.loadedNameMismatch"));
             return loaded;
           }
         }
@@ -185,7 +186,7 @@ export function createOpfsStore(storage) {
         if (error instanceof Error && error.message.startsWith("project.json")) {
           throw error;
         }
-        throw new Error(`プロジェクトを読み込めません: ${name}`, { cause: error });
+        throw new Error(t("store.loadFailed", { name }), { cause: error });
       }
     },
 
@@ -214,7 +215,7 @@ export function createOpfsStore(storage) {
           }
         }
       } catch (error) {
-        throw new Error(`プロジェクトを保存できません: ${name}`, {
+        throw new Error(t("store.saveFailed", { name }), {
           cause: error,
         });
       }
@@ -230,7 +231,7 @@ export function createOpfsStore(storage) {
         return true;
       } catch (error) {
         if (error?.name === "NotFoundError") return false;
-        throw new Error(`プロジェクトを削除できません: ${name}`, {
+        throw new Error(t("store.deleteFailed", { name }), {
           cause: error,
         });
       }
