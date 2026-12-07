@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MODELS_URL, MAX_MODELS_BYTES, parseModels, formatModelPrice, estimatePreviewTokens, fetchModels } from "../../web/lib/openrouter-models.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const catalog = { data: [
   { id: "example/paid", context_length: 32768, pricing: { prompt: "0.0000025", completion: "0.00001" }, supported_parameters: ["tools", "reasoning", "structured_outputs"] },
@@ -37,6 +40,10 @@ test("pricing strings convert per token to per million without sorting or treati
   assert.equal(formatModelPrice("0.00001"), "$10");
   assert.equal(formatModelPrice("1e-7"), "$0.1");
   assert.equal(formatModelPrice(".00000001"), "$0.01");
+  useLanguage("en");
+  assert.equal(formatModelPrice("x"), "Unknown");
+  assert.equal(formatModelPrice("0"), "Free");
+  useLanguage("ja");
 });
 
 test("token heuristic includes JSON structure and UTF-8 bytes rather than dividing Japanese text by four", () => {

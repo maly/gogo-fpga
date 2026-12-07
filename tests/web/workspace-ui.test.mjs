@@ -5,6 +5,9 @@ import { parseBuildSummary } from "../../web/lib/build-summary.mjs";
 import { createBlinkTemplate, generateCst, repairTemplateConstraints } from "../../web/lib/templates.mjs";
 import { createDesignWorkflow, workflowView } from "../../web/lib/workflow-ui.mjs";
 import { validateProject, prepareProjectInputs } from "../../web/lib/project.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 test("editing has a neutral current marker, not a running status", () => {
   assert.equal(workflowView("editing").steps[0], "現在");

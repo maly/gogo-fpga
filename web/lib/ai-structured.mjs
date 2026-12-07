@@ -1,13 +1,14 @@
 import { PROPOSAL_LIMITS, parseProposals, validateProposals } from "./ai-proposals.mjs";
 import { parseGradeComments } from "./ai-grading.mjs";
 import { aiSkill } from "./ai-skills.mjs";
+import { t } from "./i18n.mjs";
 
 export function parseAiAnswer(text, { skill, structured, user }, files) {
   if (skill === "grade") {
     let rubric;
     try { rubric = JSON.parse(user).grading.rubric; } catch { /* Invalid context is rejected by the parser. */ }
     const grade = parseGradeComments(text, { structured, rubric });
-    return { answer: grade.error ? text : "講評を採点の項目に表示しました。点数は端末で計算したものです。", grade, proposals: { valid: [], rejected: [] } };
+    return { answer: grade.error ? text : t("ai.structured.gradeShown"), grade, proposals: { valid: [], rejected: [] } };
   }
   if (!aiSkill(skill)?.allowsChanges) return { answer: text, proposals: { valid: [], rejected: [] } };
   return structured ? parseStructuredAnswer(text, files) : { answer: text, proposals: parseProposals(text, files) };
@@ -42,6 +43,6 @@ export function parseStructuredAnswer(text, files) {
             exactKeys(edit, ["search", "replace"]) && typeof edit.search === "string" && typeof edit.replace === "string")))) throw new Error();
     return { answer: value.answer, proposals: validateProposals(value.changes, files) };
   } catch {
-    return { answer: text, proposals: { valid: [], rejected: [{ path: "", reason: "提案の JSON を確認できません。本文だけを表示します。" }] } };
+    return { answer: text, proposals: { valid: [], rejected: [{ path: "", reason: t("ai.proposal.unparsable") }] } };
   }
 }

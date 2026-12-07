@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createMemoryStore, createOpfsStore } from "../../web/lib/project-store.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 import { defaultSimulationSettings } from "../../web/lib/project.mjs";
 import { createLibraryProject } from "./library-fixture.mjs";
 

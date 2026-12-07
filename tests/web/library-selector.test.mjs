@@ -3,6 +3,9 @@ import test from "node:test";
 import { createLibrarySelector } from "../../web/lib/library-selector.mjs";
 import { createBlinkTemplate } from "../../web/lib/templates.mjs";
 import { createLibraryFixture, createLibraryProject } from "./library-fixture.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 class Element {
   constructor(tag) {

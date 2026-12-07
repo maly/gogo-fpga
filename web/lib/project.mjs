@@ -1,4 +1,5 @@
 import { getBoard } from "./boards.mjs";
+import { t } from "./i18n.mjs";
 import { FORMAL_ENGINES, FORMAL_SOLVERS } from "./formal-capabilities.mjs";
 import { inspectInstalledLibraries, isLibraryPath, validateLibrarySelections } from "./libraries.mjs";
 
@@ -80,14 +81,14 @@ function isObject(value) {
 export function validateProjectName(name) {
   const errors = [];
   if (typeof name !== "string" || name.trim().length === 0) {
-    errors.push("プロジェクト名を指定してください。");
+    errors.push(t("project.nameRequired"));
   } else if (
     name.length > 128 ||
     name === "." ||
     name === ".." ||
     /[/\\\u0000-\u001f\u007f]/.test(name)
   ) {
-    errors.push("プロジェクト名に使えない文字が含まれています。");
+    errors.push(t("project.nameInvalid"));
   }
   return { ok: errors.length === 0, errors };
 }
@@ -95,7 +96,7 @@ export function validateProjectName(name) {
 export function validatePath(path) {
   const errors = [];
   if (typeof path !== "string" || path.length === 0) {
-    errors.push("ファイルの相対パスを指定してください。");
+    errors.push(t("project.pathRequired"));
     return { ok: false, errors };
   }
 
@@ -105,7 +106,7 @@ export function validatePath(path) {
     path.includes("\\") ||
     path.includes("\u0000")
   ) {
-    errors.push(`ファイルのパスは ${isLibraryPath(path) ? 512 : 128} 文字以内の相対パスにしてください。`);
+    errors.push(t("project.pathTooLong", { limit: isLibraryPath(path) ? 512 : 128 }));
   }
 
   const segments = path.split("/");
@@ -118,7 +119,7 @@ export function validatePath(path) {
         !/^[A-Za-z0-9._-]+$/.test(segment),
     )
   ) {
-    errors.push("ファイルのパスに使えない区切りや文字が含まれています。");
+    errors.push(t("project.pathInvalid"));
   }
 
   const fileName = segments.at(-1) ?? "";
@@ -126,12 +127,12 @@ export function validatePath(path) {
   const extension = extensionIndex < 0 ? "" : fileName.slice(extensionIndex);
   if (isLibraryPath(path)) {
     if (!/^libraries\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:sources\/.+|snapshots\/[a-z0-9]+(?:-[a-z0-9]+)*\.json)$/.test(path)) {
-      errors.push("ライブラリーの予約パスが不正です。");
+      errors.push(t("project.libraryReservedInvalid"));
     }
   } else if (!ALLOWED_EXTENSIONS.has(extension)) {
-    errors.push("対応していないファイルの拡張子です。");
+    errors.push(t("project.extensionUnsupported"));
   }
-  if (path === "project.json") errors.push("project.json は予約されたファイル名です。");
+  if (path === "project.json") errors.push(t("project.reservedName"));
 
   return { ok: errors.length === 0, errors };
 }
@@ -184,73 +185,73 @@ export function migrateProject(project) {
 function validateFormalSettings(formal, projectPaths) {
   const errors = [];
   if (!isObject(formal)) {
-    return ["形式検証設定の形式が正しくありません。"];
+    return [t("project.formal.invalid")];
   }
   for (const key of Object.keys(formal)) {
     if (!FORMAL_KEYS.has(key)) {
-      errors.push(`形式検証設定に未対応の項目があります: ${key}`);
+      errors.push(t("project.formal.unknownField", { key }));
     }
   }
   const engine = FORMAL_ENGINES.find((entry) => entry.id === formal.engine);
   if (!engine) {
-    errors.push("形式検証の engine が不正です。");
+    errors.push(t("project.formal.invalidEngine"));
   }
   if (typeof formal.top !== "string" || !IDENTIFIER.test(formal.top)) {
-    errors.push("形式検証のトップモジュール名を指定してください。");
+    errors.push(t("project.formal.topRequired"));
   }
   if (formal.clock !== null && formal.clock !== undefined) {
     if (typeof formal.clock !== "string" || !IDENTIFIER.test(formal.clock)) {
-      errors.push("形式検証のクロック名を指定してください。");
+      errors.push(t("project.formal.clockRequired"));
     }
   }
   if (!FORMAL_EDGES.has(formal.edge)) {
-    errors.push("形式検証のクロック極性は posedge または negedge にしてください。");
+    errors.push(t("project.formal.clockEdge"));
   }
   if (!Number.isInteger(formal.depth) || formal.depth < 1 || formal.depth > 1000) {
-    errors.push("形式検証の深さは 1 から 1000 にしてください。");
+    errors.push(t("project.formal.depth"));
   }
   if (!Number.isInteger(formal.timeoutSeconds) || formal.timeoutSeconds < 1 || formal.timeoutSeconds > 300) {
-    errors.push("形式検証の時間上限は 1 から 300 秒にしてください。");
+    errors.push(t("project.formal.timeout"));
   }
   if (!Number.isInteger(formal.memoryMiB) || formal.memoryMiB < 64 || formal.memoryMiB > 1024) {
-    errors.push("形式検証のメモリー上限は 64 から 1024 MiB にしてください。");
+    errors.push(t("project.formal.memory"));
   }
   if (engine) {
     if (!engine.modes.includes(formal.mode)) {
-      errors.push(`形式検証の mode ${String(formal.mode)} は ${engine.id} では使えません。`);
+      errors.push(t("project.formal.modeUnsupported", { mode: String(formal.mode), engine: engine.id }));
     }
     if (engine.id === "smtbmc") {
       const solver = FORMAL_SOLVERS.find((entry) => entry.id === formal.solver);
-      if (!solver) errors.push("形式検証の solver が不正です。");
+      if (!solver) errors.push(t("project.formal.invalidSolver"));
     } else if (formal.solver !== null && formal.solver !== undefined) {
-      errors.push("形式検証の solver は SMTBMC のときだけ指定してください。");
+      errors.push(t("project.formal.solverOnlySmtbmc"));
     }
   }
   if (formal.files !== null && formal.files !== undefined) {
     if (!Array.isArray(formal.files)) {
-      errors.push("形式検証のファイル一覧の形式が正しくありません。");
+      errors.push(t("project.formal.filesInvalid"));
     } else {
       const seen = new Set();
       for (const path of formal.files) {
         if (typeof path !== "string" || !projectPaths.has(path)) {
-          errors.push(`形式検証のファイルがプロジェクトにありません: ${String(path)}`);
+          errors.push(t("project.formal.fileMissing", { path: String(path) }));
           continue;
         }
         if (seen.has(path)) {
-          errors.push(`形式検証のファイルが複数選択されています: ${path}`);
+          errors.push(t("project.formal.fileMultiple", { path }));
         }
         seen.add(path);
         if (isLibraryPath(path) || !/\.(?:v|vh|vhd|vhdl)$/i.test(path)) {
-          errors.push(`形式検証には HDL ファイルを選んでください: ${path}`);
+          errors.push(t("project.formal.fileNotHdl", { path }));
         }
       }
     }
   }
   if (formal.sby !== null && formal.sby !== undefined) {
     if (typeof formal.sby !== "string" || !projectPaths.has(formal.sby)) {
-      errors.push(`形式検証の SBY 設定がプロジェクトにありません: ${String(formal.sby)}`);
+      errors.push(t("project.formal.sbyMissing", { sby: String(formal.sby) }));
     } else if (!/\.sby$/i.test(formal.sby)) {
-      errors.push(`形式検証の SBY 設定は .sby ファイルにしてください: ${formal.sby}`);
+      errors.push(t("project.formal.sbyExtension", { sby: formal.sby }));
     }
   }
   return errors;
@@ -259,89 +260,89 @@ function validateFormalSettings(formal, projectPaths) {
 export function validateProject(project) {
   const errors = [];
   if (!isObject(project)) {
-    return { ok: false, errors: ["プロジェクトの形式が正しくありません。"] };
+    return { ok: false, errors: [t("project.invalid")] };
   }
 
   for (const key of Object.keys(project)) {
     if (!PROJECT_KEYS.has(key)) {
-      errors.push(`プロジェクトに未対応の項目があります: ${key}`);
+      errors.push(t("project.unknownField", { key }));
     }
   }
 
   if (project.version !== PROJECT_VERSION) {
-    errors.push(`プロジェクトの版は ${PROJECT_VERSION} にしてください。`);
+    errors.push(t("project.versionMismatch", { version: PROJECT_VERSION }));
   }
 
   errors.push(...validateProjectName(project.name).errors);
   errors.push(...validateLibrarySelections(project.libraries));
 
   if (typeof project.board !== "string" || !getBoard(project.board)) {
-    errors.push("対応していないボードです。");
+    errors.push(t("project.unsupportedBoard"));
   }
 
   if (typeof project.top !== "string" || project.top.trim().length === 0) {
-    errors.push("トップモジュール名を指定してください。");
+    errors.push(t("project.topRequired"));
   }
 
   if (
     project.vhdlStandard !== undefined &&
     !["2008", "2019"].includes(project.vhdlStandard)
   ) {
-    errors.push("VHDL 標準は 2008 または 2019 にしてください。");
+    errors.push(t("project.vhdlStandard"));
   }
 
   if (!isObject(project.simulation)) {
-    errors.push("シミュレーション設定の形式が正しくありません。");
+    errors.push(t("project.sim.invalid"));
   } else {
     for (const key of Object.keys(project.simulation)) {
       if (!SIMULATION_KEYS.has(key)) {
-        errors.push(`シミュレーション設定に未対応の項目があります: ${key}`);
+        errors.push(t("project.sim.unknownField", { key }));
       }
     }
     if (
       typeof project.simulation.top !== "string" ||
       project.simulation.top.trim().length === 0
     ) {
-      errors.push("シミュレーションのトップモジュール名を指定してください。");
+      errors.push(t("project.sim.topRequired"));
     }
     if (
       project.simulation.files !== null &&
       !Array.isArray(project.simulation.files)
     ) {
-      errors.push("シミュレーションのファイル一覧の形式が正しくありません。");
+      errors.push(t("project.sim.filesInvalid"));
     }
     if (
       !Number.isInteger(project.simulation.timeLimitSeconds) ||
       project.simulation.timeLimitSeconds < 1 ||
       project.simulation.timeLimitSeconds > 120
     ) {
-      errors.push("シミュレーションの時間上限は 1 から 120 秒にしてください。");
+      errors.push(t("project.sim.timeLimit"));
     }
   }
 
   if (!Array.isArray(project.files)) {
-    errors.push("ファイル一覧の形式が正しくありません。");
+    errors.push(t("project.filesInvalid"));
   } else {
     const paths = new Set();
     project.files.forEach((file, index) => {
       if (!isObject(file)) {
-        errors.push(`ファイル一覧の ${index + 1} 件目の形式が正しくありません。`);
+        errors.push(t("project.fileEntryInvalid", { index: index + 1 }));
         return;
       }
       for (const key of Object.keys(file)) {
         if (!FILE_KEYS.has(key)) {
-          errors.push(`ファイル一覧に未対応の項目があります: ${key}`);
+          errors.push(t("project.fileUnknownField", { key }));
         }
       }
       const pathResult = validatePath(file.path);
       errors.push(
         ...pathResult.errors.map(
-          (message) => `ファイル一覧の ${index + 1} 件目: ${message}`,
+          (message) => t("project.fileEntryMessage", { index: index + 1, message }),
         ),
       );
       if (typeof file.path === "string") {
         if (paths.has(file.path)) {
-          errors.push(`同じファイルが複数登録されています: ${file.path}`);
+          errors.push(t("project.duplicateFile", { path: file.path }));
         }
         paths.add(file.path);
       }
@@ -350,7 +351,7 @@ export function validateProject(project) {
       const segments = path.split("/");
       for (let index = 1; index < segments.length; index += 1) {
         if (paths.has(segments.slice(0, index).join("/"))) {
-          errors.push(`ファイルとディレクトリーのパスが衝突しています: ${path}`);
+          errors.push(t("project.pathCollision", { path }));
         }
       }
     }
@@ -367,20 +368,20 @@ export function validateProject(project) {
     const selectedPaths = new Set();
     for (const path of project.simulation.files) {
       if (typeof path !== "string") {
-        errors.push("シミュレーションのファイルパスは文字列にしてください。");
+        errors.push(t("project.sim.filePathString"));
         continue;
       }
       if (selectedPaths.has(path)) {
-        errors.push(`シミュレーションのファイルが複数選択されています: ${path}`);
+        errors.push(t("project.sim.fileMultiple", { path }));
       }
       selectedPaths.add(path);
       if (!projectPaths.has(path)) {
-        errors.push(`シミュレーションのファイルがプロジェクトにありません: ${path}`);
+        errors.push(t("project.sim.fileMissing", { path }));
         continue;
       }
       const extension = path.slice(path.lastIndexOf(".")).toLowerCase();
       if (isLibraryPath(path) || ![".v", ".vh"].includes(extension)) {
-        errors.push(`シミュレーションには Verilog ファイルを選んでください: ${path}`);
+        errors.push(t("project.sim.notVerilog", { path }));
       }
     }
   }
@@ -402,26 +403,26 @@ export function validateProject(project) {
 export async function createProjectSnapshot(project, files) {
   const validation = validateProject(project);
   if (!validation.ok) {
-    throw new Error(`プロジェクトが不正です: ${validation.errors.join(" ")}`);
+    throw new Error(t("project.invalidWithErrors", { errors: validation.errors.join(" ") }));
   }
-  if (!(files instanceof Map)) throw new Error("プロジェクトのファイルは Map で指定してください。");
+  if (!(files instanceof Map)) throw new Error(t("project.filesNotMap"));
   if (project.files.length !== files.size || project.files.some(({ path }) => !files.has(path))) {
-    throw new Error("プロジェクトの一覧とファイルの内容が一致しません。");
+    throw new Error(t("project.filesMismatch"));
   }
   const projectJson = JSON.stringify(project);
   const savedProject = JSON.parse(projectJson);
   const savedFiles = new Map();
   const encoder = new TextEncoder();
   let size = encoder.encode(projectJson).byteLength;
-  if (files.size + 1 > 256) throw new Error(`プロジェクトの項目数は 256 件以内にしてください（現在 ${files.size + 1} 件）。`);
+  if (files.size + 1 > 256) throw new Error(t("project.tooManyItems", { count: files.size + 1 }));
   for (const [path, content] of files) {
     if (typeof content !== "string" && !(content instanceof Uint8Array)) {
-      throw new Error(`ファイルの内容を保存できません: ${path}`);
+      throw new Error(t("project.saveFailed", { path }));
     }
     size += typeof content === "string" ? encoder.encode(content).byteLength : content.byteLength;
     savedFiles.set(path, typeof content === "string" ? content : new Uint8Array(content));
   }
-  if (size > 16 * 1024 * 1024) throw new Error(`プロジェクトの展開後の合計サイズは 16 MiB 以内にしてください（現在 ${size} バイト）。`);
+  if (size > 16 * 1024 * 1024) throw new Error(t("project.tooLarge", { size }));
   const libraryState = await inspectInstalledLibraries(savedProject, savedFiles);
   return { project: savedProject, files: savedFiles, projectJson, libraryState };
 }
@@ -439,7 +440,7 @@ export async function changeProjectLibraries(project, files, { add = null, remov
   if (add) {
     next.libraries.push(add.selection);
     for (const [path, content] of add.files) {
-      if (!isLibraryPath(path)) throw new Error(`依存はライブラリーの専用領域へ追加してください: ${path}`);
+      if (!isLibraryPath(path)) throw new Error(t("project.dependencyOutsideLibrary", { path }));
       nextFiles.set(path, content);
     }
   }

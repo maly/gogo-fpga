@@ -24,21 +24,22 @@ import { FORMAL_ENGINES, FORMAL_SOLVERS } from "./lib/formal-capabilities.mjs";
 import { createFormalAssetLoader, snapshotHash } from "./lib/formal-assets.mjs";
 import { createFormalRunner } from "./lib/formal-runner.mjs";
 import { createFormalReplaySimulator } from "./lib/formal-simulator.mjs";
+import { t } from "./lib/i18n.mjs";
 
 const UI_STATE_PREFIX = "toolchain.ide.";
 
 const FORMAL_KIND_LABELS = {
-  "bounded-pass": "境界付きで安全を確認しました（bmc の範囲内です）",
-  proved: "証明できました。",
-  covered: "cover の目標に到達しました。",
-  unreached: "cover の目標に到達しませんでした。",
-  counterexample: "反例が見つかりました。",
-  unknown: "判定できませんでした。",
-  "tool-error": "ツールがエラーを返しました。",
-  "no-targets": "形式検証を実行しませんでした。",
-  timeout: "時間上限に達しました。",
-  cancelled: "停止しました。",
-  unavailable: "この製品では実行できません。",
+  "bounded-pass": "ide.formalKind.boundedPass",
+  proved: "ide.formalKind.proved",
+  covered: "ide.formalKind.covered",
+  unreached: "ide.formalKind.unreached",
+  counterexample: "ide.formalKind.counterexample",
+  unknown: "ide.formalKind.unknown",
+  "tool-error": "ide.formalKind.toolError",
+  "no-targets": "ide.formalKind.noTargets",
+  timeout: "ide.timeLimitReached",
+  cancelled: "ide.formalKind.cancelled",
+  unavailable: "ide.formalKind.unavailable",
 };
 
 function isBinaryPath(path) {
@@ -53,11 +54,11 @@ function decodeContent(content) {
 
 function templateForPath(path) {
   if (path.endsWith(".v")) {
-    return "// 最小の例です。ピン割り当ては含みません。\nmodule top;\nendmodule\n";
+    return t("ide.template.verilog");
   }
   if (path.endsWith(".vhd") || path.endsWith(".vhdl")) {
     return [
-      "-- 最小の例です。ピン割り当ては含みません。",
+      t("ide.template.vhdlComment"),
       "library ieee;",
       "use ieee.std_logic_1164.all;",
       "",
@@ -70,7 +71,7 @@ function templateForPath(path) {
       "",
     ].join("\n");
   }
-  if (path.endsWith(".cst")) return "// ピン割り当ては未設定です。\n";
+  if (path.endsWith(".cst")) return t("ide.template.cst");
   return isBinaryPath(path) ? new Uint8Array() : "";
 }
 
@@ -279,18 +280,18 @@ export function initializeIde({
       onSimulationStateChange(false);
       onBuildStateChange(libraryBusy);
       clearWaveforms();
-      synthesisStage.textContent = "処理を停止し、構成の変更を準備しています。";
+      synthesisStage.textContent = t("ide.stoppingForLibrary");
       simulationStatus.textContent = "";
       simulationStatus.dataset.outcome = "";
       updateSynthesisControls();
     },
     onChange: async (next, original) => {
       await flushPendingSave();
-      if (project !== original) throw new Error("プロジェクトが切り替わったため保存を中止しました。");
+      if (project !== original) throw new Error(t("ide.projectSwitchedSaveCancelled"));
       await store.save(next.project, next.files);
       if (project === original) {
         activateProject(next);
-        synthesisStage.textContent = "ライブラリーを変更し、ビルド結果を破棄しました。";
+        synthesisStage.textContent = t("ide.libraryChanged");
       }
     },
     onBusy: setWorkspaceBusy,
@@ -313,12 +314,12 @@ export function initializeIde({
       : [boardData.idcode];
     boardIdcode.textContent = idcodes
       .map((idcode) => `0x${idcode.toString(16).toUpperCase().padStart(8, "0")}`)
-      .join("、");
-    boardTarget.textContent = boardData.writeTargets.join("、");
+      .join(t("list.separator"));
+    boardTarget.textContent = boardData.writeTargets.join(t("list.separator"));
     const mismatch = findConstraintBoardMismatch(project);
     boardConstraintWarning.hidden = !mismatch;
     boardConstraintWarning.textContent = mismatch
-      ? `この制約ファイル（${mismatch.path}）は ${mismatch.boardName} 用です。選択したボードのピン割り当てを確認してください。`
+      ? t("ide.constraintMismatch", { path: mismatch.path, board: mismatch.boardName })
       : "";
     const canRepair = Boolean(mismatch && TEMPLATE_PINS[mismatch.boardId] && TEMPLATE_PINS[project?.board] && !fileContents.has(`constraints/${project.board}.cst`));
     document.querySelector("#repair-constraints").hidden = !canRepair;
@@ -349,7 +350,7 @@ export function initializeIde({
     }
     const localOption = document.createElement("option");
     localOption.value = "local";
-    localOption.textContent = "パソコンのファイルから選ぶ";
+    localOption.textContent = t("ide.chooseLocalFile");
     fsSource.append(localOption);
     const selected = preferredPath && paths.includes(preferredPath)
       ? preferredPath
@@ -391,7 +392,7 @@ export function initializeIde({
     const board = BOARDS.find(({ id }) => id === boardSelect.value);
     const supported = (hasVerilog || hasVhdl) && Boolean(board);
     synthesisButton.disabled = (!supported && !buildRunning) || simulationRunning || formalRunning || libraryBusy || workflow.state === "writing";
-    synthesisReason.textContent = supported ? "" : "HDL プロジェクトを開いてください。";
+    synthesisReason.textContent = supported ? "" : t("ide.openHdlProject");
     document.querySelector("#welcome-start").disabled = !project || buildRunning || libraryBusy || simulationRunning || formalRunning || workflow.state === "writing";
     vhdlStandardControl.hidden = !hasVhdl;
     if (project) {
@@ -416,11 +417,11 @@ export function initializeIde({
             .filter(({ path }) => paths.has(path))
             .reduce((total, asset) => total + asset.size, 0);
           if (!buildRunning) synthesisAssetSize.textContent = loadedTools.has(toolKey())
-            ? `ツールは読み込み済み${cachedBuilds.has(toolKey()) ? " / 取得済み（キャッシュ）" : ""}`
-            : `ツール取得時は約 ${(size / 1_000_000).toFixed(1)} MB を読み込みます`;
+            ? t(cachedBuilds.has(toolKey()) ? "ide.toolsLoadedCached" : "ide.toolsLoaded")
+            : t("ide.toolsDownloadSize", { size: (size / 1_000_000).toFixed(1) });
         })
         .catch(() => {
-          synthesisAssetSize.textContent = "合成資材の情報を読み込めません。";
+          synthesisAssetSize.textContent = t("ide.synthAssetsUnavailable");
         });
     }
     updateSimulationControls();
@@ -462,7 +463,7 @@ export function initializeIde({
     }
     if (candidates.length === 0) {
       const message = document.createElement("p");
-      message.textContent = "Verilog ファイルがありません。";
+      message.textContent = t("ide.noVerilogFiles");
       simulationFiles.append(message);
     }
   }
@@ -479,11 +480,11 @@ export function initializeIde({
     const paths = (project?.files ?? []).map(({ path }) => path);
     const hasVerilog = paths.some((path) => /\.(?:v|vh)$/i.test(path));
     const hasVhdl = paths.some((path) => /\.(?:vhd|vhdl)$/i.test(path));
-    simulationButton.textContent = simulationRunning ? "停止" : "シミュレーション";
+    simulationButton.textContent = simulationRunning ? t("ide.stop") : t("action.simulate");
     simulationReason.textContent = !hasVerilog && hasVhdl
-      ? "VHDL のシミュレーションはできません（Verilog の testbench を使ってください）"
+      ? t("ide.simulationNoVhdl")
       : !hasVerilog
-        ? "Verilog ファイルを含むプロジェクトを開いてください。"
+        ? t("ide.openVerilogProject")
         : "";
     simulationButton.disabled = libraryBusy || (!simulationRunning && !simulationStartAvailable());
     simulationTop.disabled = !project || simulationRunning || buildRunning || libraryBusy;
@@ -497,7 +498,7 @@ export function initializeIde({
     for (const entry of FORMAL_SOLVERS) {
       const option = document.createElement("option");
       option.value = entry.id;
-      option.textContent = entry.status === "probe-verified" ? entry.label : `${entry.label}（未対応）`;
+      option.textContent = entry.status === "probe-verified" ? entry.label : t("ide.unsupportedSuffix", { label: entry.label });
       option.disabled = entry.status !== "probe-verified";
       formalSolver.append(option);
     }
@@ -514,7 +515,7 @@ export function initializeIde({
     for (const mode of modes) {
       const option = document.createElement("option");
       option.value = mode;
-      option.textContent = { bmc: "bmc（境界付き）", prove: "prove（証明）", cover: "cover（到達性）" }[mode] ?? mode;
+      option.textContent = { bmc: t("formal.modeBmc"), prove: t("formal.modeProve"), cover: t("formal.modeCover") }[mode] ?? mode;
       formalMode.append(option);
     }
     if (modes.includes(previous)) formalMode.value = previous;
@@ -579,10 +580,10 @@ export function initializeIde({
     }
     if (candidates.length === 0) {
       const message = document.createElement("p");
-      message.textContent = "Verilog または VHDL ファイルがありません。";
+      message.textContent = t("ide.noHdlFiles");
       formalFiles.append(message);
     }
-    formalFilesNote.textContent = `対象は選択した ${formal.files?.length ?? candidates.length} 件の HDL ファイルです。*_tb.v は既定で対象外です。`;
+    formalFilesNote.textContent = t("ide.formalFilesNote", { count: formal.files?.length ?? candidates.length });
   }
 
   function updateFormalControls() {
@@ -593,9 +594,9 @@ export function initializeIde({
     const timeout = Number(formalTimeout.value);
     const top = formalTop.value.trim();
     const solverReady = formalEngine.value !== "smtbmc" || Boolean(formalSolver.value);
-    formalButton.textContent = formalRunning ? "停止" : "形式検証";
+    formalButton.textContent = formalRunning ? t("ide.stop") : t("action.formal");
     formalReason.textContent = !hasHdl
-      ? "形式検証には Verilog または VHDL のプロジェクトを開いてください。"
+      ? t("ide.openFormalProject")
       : "";
     formalButton.disabled = libraryBusy || (formalRunning
       ? false
@@ -635,13 +636,13 @@ export function initializeIde({
     context?.getExtension("WEBGL_lose_context")?.loseContext();
     if (!context) {
       waveformStatus.textContent =
-        "この環境では WebGL が使えないため、波形を表示できません。サイトの設定で WebGL を許可し、ブラウザーのハードウェア アクセラレーションを有効にしてください。選んだ VCD はダウンロードできます。";
+        t("ide.webglUnavailable");
       return false;
     }
     const frame = document.createElement("iframe");
     surferFrame = frame;
     frame.id = "surfer-frame";
-    frame.title = "Surfer 波形ビューアー";
+    frame.title = t("ide.surferTitle");
     frame.src = new URL("./surfer/index.html", import.meta.url).href;
     frame.addEventListener("load", () => {
       void (async () => {
@@ -667,8 +668,8 @@ export function initializeIde({
     });
     surferMount.replaceChildren(frame);
     waveformStatus.textContent = currentVcd
-      ? "波形を読み込んでいます。"
-      : "シミュレーションを実行すると波形を表示します。";
+      ? t("ide.waveformLoading")
+      : t("ide.waveformRunHint");
     return true;
   }
 
@@ -722,15 +723,15 @@ export function initializeIde({
     );
     waveDownloadLink.href = vcdObjectUrl;
     waveDownloadLink.download = vcd.name.split("/").at(-1);
-    waveDownloadLink.textContent = `${vcd.name} を保存`;
+    waveDownloadLink.textContent = t("ide.saveVcd", { name: vcd.name });
     try {
       if (!ensureSurferFrame()) return;
-      waveformStatus.textContent = "Surfer で波形を読み込んでいます。";
+      waveformStatus.textContent = t("ide.surferLoading");
       const frame = surferFrame;
       const ready = await surferBridgePromise;
       if (version !== waveformVersion || frame !== surferFrame) return;
       if (!ready) {
-        waveformStatus.textContent = "Surfer を読み込めません。";
+        waveformStatus.textContent = t("ide.surferUnavailable");
         return;
       }
       frame.contentWindow.postMessage(
@@ -740,7 +741,7 @@ export function initializeIde({
       );
     } catch {
       if (version === waveformVersion) {
-        waveformStatus.textContent = "波形を読み込めません。VCD はダウンロードできます。";
+        waveformStatus.textContent = t("ide.waveformLoadFailed");
       }
     }
   }
@@ -752,7 +753,7 @@ export function initializeIde({
       return;
     }
     if (!project || buildRunning || formalRunning || !canStartSimulation()) {
-      simulationStatus.textContent = "ほかの処理が終わってから実行してください。";
+      simulationStatus.textContent = t("ide.waitForOtherTasks");
       return;
     }
     const simulationProject = project;
@@ -766,11 +767,11 @@ export function initializeIde({
     updateSynthesisControls();
     simulationStatus.dataset.outcome = "running";
     explainVerification.simulation.hidden = true;
-    workflow.verify("実行中");
-    simulationStatus.textContent = "シミュレーションを実行しています。";
+    workflow.verify(t("workflow.running"));
+    simulationStatus.textContent = t("ide.simulationRunning");
     programLog.textContent = "";
     const hasVhdl = project.files.some(({ path }) => /\.(?:vhd|vhdl)$/i.test(path));
-    if (hasVhdl) appendProjectLog("VHDL ファイルはシミュレーションから除外しました。");
+    if (hasVhdl) appendProjectLog(t("ide.simulationVhdlExcluded"));
     renderProblems();
     try {
       const input = await prepareProjectInputs(simulationProject, fileContents, { simulation: true });
@@ -792,20 +793,20 @@ export function initializeIde({
         new CustomEvent("toolchain:diagnostics", { detail: editorResults }),
       );
       simulationStatus.dataset.outcome = result.outcome;
-      workflow.verify(result.outcome === "ok" ? "成功" : result.outcome === "stopped" ? "警告" : "失敗");
+      workflow.verify(result.outcome === "ok" ? t("workflow.success") : result.outcome === "stopped" ? t("workflow.warning") : t("workflow.failed"));
       simulationStatus.textContent = {
-        ok: "シミュレーションが完了しました。",
-        failed: "シミュレーションに失敗しました。",
-        timeout: "時間上限に達しました。",
-        stopped: "シミュレーションを停止しました。",
+        ok: t("ide.simulationDone"),
+        failed: t("ide.simulationFailed"),
+        timeout: t("ide.timeLimitReached"),
+        stopped: t("ide.simulationStopped"),
       }[result.outcome];
       setWaveforms(result.vcds, result.vcd);
     } catch (error) {
       if (version !== simulationVersion) return;
       simulationStatus.dataset.outcome = "failed";
-      simulationStatus.textContent = "シミュレーションに失敗しました。";
-      workflow.verify("失敗");
-      appendProjectLog(`シミュレーションエラー: ${error.message}`);
+      simulationStatus.textContent = t("ide.simulationFailed");
+      workflow.verify(t("workflow.failed"));
+      appendProjectLog(t("ide.simulationErrorLog", { message: error.message }));
     } finally {
       if (version === simulationVersion) {
         simulationRunning = false;
@@ -824,7 +825,7 @@ export function initializeIde({
       return;
     }
     if (!project || buildRunning || simulationRunning || formalRunning) {
-      formalStatus.textContent = "ほかの処理が終わってから実行してください。";
+      formalStatus.textContent = t("ide.waitForOtherTasks");
       return;
     }
     const formalProject = project;
@@ -839,8 +840,8 @@ export function initializeIde({
     updateSynthesisControls();
     formalStatus.dataset.outcome = "running";
     explainVerification.formal.hidden = true;
-    workflow.verify("実行中");
-    formalStatus.textContent = "形式検証を実行しています。";
+    workflow.verify(t("workflow.running"));
+    formalStatus.textContent = t("ide.formalRunning");
     programLog.textContent = "";
     renderProblems();
     try {
@@ -860,25 +861,27 @@ export function initializeIde({
         snapshotHash: hash,
       });
       if (version !== formalVersion) return;
-      const kindLabel = FORMAL_KIND_LABELS[outcome.kind] ?? outcome.kind;
+      const kindLabel = t(FORMAL_KIND_LABELS[outcome.kind] ?? outcome.kind);
       gradingRun.notRun = ["no-targets", "unavailable", "cancelled"].includes(outcome.kind);
       formalStatus.dataset.outcome =
         outcome.kind === "bounded-pass" || outcome.kind === "proved" || outcome.kind === "covered"
           ? "ok"
           : "failed";
-      formalStatus.textContent = outcome.message ? `${kindLabel}（${outcome.message}）` : kindLabel;
-      workflow.verify(formalStatus.dataset.outcome === "ok" ? "成功" : "失敗");
+      formalStatus.textContent = outcome.message
+        ? t("ide.formalKindWithMessage", { label: kindLabel, message: outcome.message })
+        : kindLabel;
+      workflow.verify(formalStatus.dataset.outcome === "ok" ? t("workflow.success") : t("workflow.failed"));
       if (outcome.inventory?.counts) {
         const { assert, assume, cover } = outcome.inventory.counts;
         appendProjectLog(
-          `形式検証の性質: assert ${assert} 件、assume ${assume} 件、cover ${cover} 件`,
+          t("ide.formalPropertiesLog", { assert, assume, cover }),
         );
       }
       if (outcome.replay) {
-        const replayLabel = { verified: "確認済み", rejected: "不一致", unavailable: "利用不可" }[outcome.replay.status]
+        const replayLabel = { verified: t("ide.replayVerified"), rejected: t("ide.replayRejected"), unavailable: t("ide.replayUnavailable") }[outcome.replay.status]
           ?? outcome.replay.status;
         appendProjectLog(
-          `反例の再実行: ${replayLabel}${outcome.replay.reason ? `（${outcome.replay.reason}）` : ""}`,
+          t("ide.replayLog", { status: replayLabel, reason: outcome.replay.reason ? t("ide.replayReason", { reason: outcome.replay.reason }) : "" }),
         );
       }
       if (outcome.vcd?.bytes?.length) {
@@ -889,11 +892,11 @@ export function initializeIde({
       if (version !== formalVersion) return;
       const cancelled = error.name === "AbortError";
       formalStatus.dataset.outcome = cancelled ? "stopped" : "failed";
-      formalStatus.textContent = cancelled ? "形式検証を停止しました。"
-        : error.name === "TimeoutError" ? "形式検証の資材取得が時間上限に達しました。"
-        : "形式検証に失敗しました。";
-      workflow.verify(cancelled ? "警告" : "失敗");
-      appendProjectLog(`形式検証エラー: ${error.message}`);
+      formalStatus.textContent = cancelled ? t("ide.formalStopped")
+        : error.name === "TimeoutError" ? t("ide.formalAssetsTimeout")
+        : t("ide.formalFailed");
+      workflow.verify(cancelled ? t("workflow.warning") : t("workflow.failed"));
+      appendProjectLog(t("ide.formalErrorLog", { message: error.message }));
     } finally {
       if (version === formalVersion) {
         formalAssetController = null;
@@ -912,7 +915,7 @@ export function initializeIde({
       buildRunning = false;
       workflow.send("tools_ready");
       workflow.send("build_cancelled");
-      synthesisStage.textContent = "中止しました";
+      synthesisStage.textContent = t("workflow.cancelled");
       onBuildStateChange(libraryBusy);
       updateSynthesisControls();
       return;
@@ -923,8 +926,8 @@ export function initializeIde({
     const version = ++buildVersion;
     buildRunning = true;
     onBuildStateChange(true);
-    synthesisButton.textContent = "中止";
-    synthesisStage.textContent = "合成";
+    synthesisButton.textContent = t("workflow.stop");
+    synthesisStage.textContent = t("workflow.synthesize");
     programButton.disabled = true;
     programLog.textContent = "";
     const diagnostics = [];
@@ -958,16 +961,16 @@ export function initializeIde({
             progressSeen = true;
             if (!cached) onlyCached = false;
             synthesisAssetSize.textContent = cached
-              ? `取得済み（キャッシュ）: ${path}`
-              : `ツール取得: ${path} ${(loaded / 1_000_000).toFixed(1)} / ${(total / 1_000_000).toFixed(1)} MB`;
+              ? t("ide.cachedToolPath", { path })
+              : t("ide.toolDownloadProgress", { path, loaded: (loaded / 1_000_000).toFixed(1), total: (total / 1_000_000).toFixed(1) });
           },
           onStage: (stage) => {
             const hasVhdl = files.some(({ path }) => /\.(?:vhd|vhdl)$/i.test(path));
             const labels = [
               ...(hasVhdl ? ["VHDL"] : []),
-              "合成",
-              "配置配線",
-              "ビットストリーム",
+              t("workflow.synthesize"),
+              t("ide.stagePlaceRoute"),
+              t("ide.stageBitstream"),
             ];
             const indexes = hasVhdl
               ? { vhdl: 0, synth: 1, pnr: 2, pack: 3 }
@@ -1020,10 +1023,10 @@ export function initializeIde({
           },
         }),
       );
-      synthesisStage.textContent = "ビルド完了";
+      synthesisStage.textContent = t("workflow.built");
       appendProjectLog(
-        `${result.timings.vhdl === undefined ? "" : `VHDL ${result.timings.vhdl.toFixed(0)} ms、`}` +
-        `合成 ${result.timings.synth.toFixed(0)} ms、配置配線 ${result.timings.pnr.toFixed(0)} ms、ビットストリーム ${result.timings.pack.toFixed(0)} ms`,
+        `${result.timings.vhdl === undefined ? "" : t("ide.vhdlTiming", { ms: result.timings.vhdl.toFixed(0) })}` +
+        t("ide.buildTiming", { synth: result.timings.synth.toFixed(0), pnr: result.timings.pnr.toFixed(0), pack: result.timings.pack.toFixed(0) }),
       );
     } catch (error) {
       if (version !== buildVersion || project !== buildProject) return;
@@ -1065,17 +1068,17 @@ export function initializeIde({
         window.dispatchEvent(
           new CustomEvent("toolchain:diagnostics", { detail: editorResults }),
         );
-        appendProjectLog(`ビルドエラー: ${error.message}`);
-        synthesisStage.textContent = "ビルド失敗";
+        appendProjectLog(t("ide.buildErrorLog", { message: error.message }));
+        synthesisStage.textContent = t("workflow.buildFailed");
       } else {
         workflow.send("tools_ready");
         workflow.send("build_cancelled");
-        synthesisStage.textContent = "中止しました";
+        synthesisStage.textContent = t("workflow.cancelled");
       }
     } finally {
       if (version === buildVersion) {
         buildRunning = false;
-        synthesisButton.textContent = "合成・配置配線";
+        synthesisButton.textContent = t("action.synthesize");
         onBuildStateChange(libraryBusy);
         updateSynthesisControls();
       }
@@ -1106,7 +1109,7 @@ export function initializeIde({
       : content?.byteLength ?? 0;
     fsFileInfo.hidden = false;
     fsFileInfo.textContent =
-      `${selectedPath} は読み取り専用です。サイズ: ${byteLength} バイト。エディターでは開きません。`;
+      t("ide.readOnlyFile", { path: selectedPath, size: byteLength });
   }
 
   function saveUiState() {
@@ -1117,7 +1120,7 @@ export function initializeIde({
         JSON.stringify({ openTabs, activeTab }),
       );
     } catch {
-      setProjectStatus("タブの状態を保存できません。");
+      setProjectStatus(t("ide.tabStateSaveFailed"));
     }
   }
 
@@ -1133,11 +1136,13 @@ export function initializeIde({
     };
     const mainResources = summary.resources.filter(({ name }) => ["LUT4", "DFF", "BSRAM", "ALU"].includes(name));
     for (const { name, used, available } of mainResources.length ? mainResources : summary.resources.slice(0, 4)) append(name, `${used} / ${available}`);
-    if (!summary.resources.length) append("リソース", "取得できませんでした");
+    if (!summary.resources.length) append(t("ide.resourceLabel"), t("ide.summaryUnavailable"));
     for (const { name, mhz } of summary.clocks) append(`Fmax (${name})`, `${mhz.toFixed(2)} MHz`);
-    if (!summary.clocks.length) append("Fmax", "取得できませんでした");
-    append("警告", summary.warnings === null ? "取得できませんでした" : `${summary.warnings} 件`);
-    document.querySelector("#build-summary-problems").textContent = `問題を開く${summary.warnings === null ? "" : `（警告 ${summary.warnings} 件）`}`;
+    if (!summary.clocks.length) append("Fmax", t("ide.summaryUnavailable"));
+    append(t("workflow.warning"), summary.warnings === null ? t("ide.summaryUnavailable") : t("ide.warningCount", { count: summary.warnings }));
+    document.querySelector("#build-summary-problems").textContent = summary.warnings === null
+      ? t("build.openProblems")
+      : t("ide.openProblemsWarnings", { count: summary.warnings });
     document.querySelector("#build-summary").hidden = false;
   }
 
@@ -1147,12 +1152,12 @@ export function initializeIde({
     problemEmpty.hidden = diagnostics.length > 0;
     for (const diagnostic of diagnostics) {
       const item = document.createElement("li");
-      const severity = {
-        error: "エラー",
-        warning: "警告",
-        info: "情報",
-        hint: "ヒント",
-      }[diagnostic.severity] ?? "エラー";
+      const severity = t({
+        error: "ide.severityError",
+        warning: "ide.severityWarning",
+        info: "ide.severityInfo",
+        hint: "ide.severityHint",
+      }[diagnostic.severity] ?? "ide.severityError");
       const location = diagnostic.file
         ? `${diagnostic.file}:${diagnostic.line}${diagnostic.column ? `:${diagnostic.column}` : ""}: `
         : "";
@@ -1164,7 +1169,9 @@ export function initializeIde({
       const known = diagnostic.file === target && Number.isInteger(diagnostic.line) || diagnostic.file === undefined && Number.isInteger(diagnostic.from);
       const link = document.createElement("a");
       link.href = "#editor-mount";
-      link.textContent = target ? `${target}:${line} を開く${known ? "" : "（位置情報なし）"}` : "ソースファイルがありません";
+      link.textContent = target
+        ? `${t("ide.openLocation", { target, line })}${known ? "" : t("ide.noLocation")}`
+        : t("ide.noSourceFile");
       link.addEventListener("click", (event) => {
         event.preventDefault();
         document.dispatchEvent(new Event("toolchain:show-editor"));
@@ -1175,7 +1182,7 @@ export function initializeIde({
       const explain = document.createElement("button");
       explain.type = "button";
       explain.className = "secondary";
-      explain.textContent = "エラーを AI に説明してもらう";
+      explain.textContent = t("ide.explainErrorAi");
       explain.addEventListener("click", () => document.dispatchEvent(new CustomEvent("toolchain:ai-explain", { detail: { problem: diagnostic } })));
       item.append(explain);
       problemList.append(item);
@@ -1223,7 +1230,7 @@ export function initializeIde({
     }
     notifyAiContext();
     clearTimeout(saveTimer);
-    setProjectStatus("変更を保存しています。");
+    setProjectStatus(t("ide.savingChanges"));
     saveTimer = setTimeout(() => {
       saveTimer = null;
       pendingSave = saveProject();
@@ -1243,11 +1250,11 @@ export function initializeIde({
       write = store.save(project, fileContents);
       projectWrites.add(write);
       await write;
-      setProjectStatus("保存しました。");
+      setProjectStatus(t("ide.saved"));
       return true;
     } catch (error) {
-      setProjectStatus("プロジェクトを保存できません。");
-      appendProjectLog(`プロジェクト保存エラー: ${error.message}`);
+      setProjectStatus(t("ide.projectSaveFailed"));
+      appendProjectLog(t("ide.projectSaveErrorLog", { message: error.message }));
       return false;
     } finally {
       projectWrites.delete(write);
@@ -1288,8 +1295,8 @@ export function initializeIde({
       formalRunning = false;
       clearWaveforms();
       formalStatus.dataset.outcome = "stopped";
-      formalStatus.textContent = "ソースを編集したため、形式検証の結果を破棄しました。";
-      workflow.verify("警告");
+      formalStatus.textContent = t("ide.formalResultDiscarded");
+      workflow.verify(t("workflow.warning"));
       updateSynthesisControls();
     }
     scheduleSave();
@@ -1316,7 +1323,7 @@ export function initializeIde({
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-selected", String(path === activeTab));
       tab.setAttribute("aria-controls", "editor-mount");
-      tab.setAttribute("aria-label", `${path} を編集`);
+      tab.setAttribute("aria-label", t("ide.editTabAria", { path }));
       tab.title = path;
       tab.textContent = path.split("/").at(-1);
       tab.addEventListener("click", () => {
@@ -1338,13 +1345,13 @@ export function initializeIde({
         renderFileTabs();
         updateEditor();
         [...fileTabs.querySelectorAll('[role="tab"]')]
-          .find((candidate) => candidate.getAttribute("aria-label") === `${nextPath} を編集`)
+          .find((candidate) => candidate.getAttribute("aria-label") === t("ide.editTabAria", { path: nextPath }))
           ?.focus();
       });
       const close = document.createElement("button");
       close.type = "button";
       close.className = "editor-tab-close";
-      close.setAttribute("aria-label", `${path} のタブを閉じる`);
+      close.setAttribute("aria-label", t("ide.closeTabAria", { path }));
       close.textContent = "×";
       close.addEventListener("click", () => {
         const closedIndex = openTabs.indexOf(path);
@@ -1368,7 +1375,7 @@ export function initializeIde({
       button.type = "button";
       button.className = "file-list-item";
       button.textContent = path;
-      button.setAttribute("aria-label", `${path} を開く`);
+      button.setAttribute("aria-label", t("ide.openFileAria", { path }));
       button.setAttribute("aria-pressed", String(path === selectedPath));
       button.addEventListener("click", () => {
         if (isBinaryPath(path)) {
@@ -1400,8 +1407,8 @@ export function initializeIde({
   function setPaneOpen(pane, button, open) {
     pane.dataset.open = String(open);
     button.setAttribute("aria-expanded", String(open));
-    const paneName = pane === filesPane ? "ファイル一覧" : "ボードと書き込み";
-    button.setAttribute("aria-label", `${paneName}を${open ? "閉じる" : "開く"}`);
+    const paneName = pane === filesPane ? t("pane.files") : t("pane.board");
+    button.setAttribute("aria-label", open ? t("ide.paneOpen", { name: paneName }) : t("ide.paneClose", { name: paneName }));
   }
 
   function updateTabs(selectedTab) {
@@ -1437,12 +1444,12 @@ export function initializeIde({
     if (mode === "rename" && isLibraryPath(selectedPath)) return;
     fileDialogMode = mode;
     const renaming = mode === "rename";
-    fileDialogHeading.textContent = renaming ? "ファイル名を変更" : "ファイルを追加";
+    fileDialogHeading.textContent = renaming ? t("ide.renameFileHeading") : t("fileDialog.heading");
     filePathInput.value = renaming ? selectedPath ?? "" : "";
     fileContentInput.value = "";
     fileUploadField.hidden = mode !== "add";
     filePathError.textContent = "";
-    filePathSaveButton.textContent = renaming ? "名前を変更" : "追加する";
+    filePathSaveButton.textContent = renaming ? t("ide.renameFileAction") : t("fileDialog.add");
     fileDialog.showModal();
     filePathInput.focus();
   }
@@ -1452,7 +1459,7 @@ export function initializeIde({
     const path = filePathInput.value.trim();
     const validation = validatePath(path);
     if (isLibraryPath(path) || (fileDialogMode === "rename" && isLibraryPath(selectedPath))) {
-      filePathError.textContent = "ライブラリーの専用領域は直接変更できません。";
+      filePathError.textContent = t("ide.libraryReservedReadOnly");
       return;
     }
     if (!validation.ok) {
@@ -1464,7 +1471,7 @@ export function initializeIde({
 
     if (fileDialogMode === "add") {
       if (project.files.some((file) => file.path === path)) {
-        filePathError.textContent = "同じパスのファイルがすでにあります。";
+        filePathError.textContent = t("ide.filePathExists");
         return;
       }
       const upload = fileContentInput.files[0];
@@ -1472,12 +1479,12 @@ export function initializeIde({
       if (isBinaryPath(path)) {
         const extension = path.slice(path.lastIndexOf("."));
         if (!upload || !upload.name.toLowerCase().endsWith(extension)) {
-          filePathError.textContent = `${extension} ファイルを選んでください。`;
+          filePathError.textContent = t("ide.selectExtension", { extension });
           return;
         }
         content = new Uint8Array(await upload.arrayBuffer());
       } else if (upload) {
-        filePathError.textContent = "アップロードできるのは .fs と .bin ファイルだけです。";
+        filePathError.textContent = t("ide.uploadBinaryOnly");
         return;
       }
       project.files.push({ path });
@@ -1494,7 +1501,7 @@ export function initializeIde({
         return;
       }
       if (project.files.some((file) => file.path === path)) {
-        filePathError.textContent = "同じパスのファイルがすでにあります。";
+        filePathError.textContent = t("ide.filePathExists");
         return;
       }
       project.files = project.files.map((file) =>
@@ -1525,7 +1532,7 @@ export function initializeIde({
   function deleteSelectedFile() {
     if (libraryBusy || !selectedPath || isLibraryPath(selectedPath)) return;
     const path = selectedPath;
-    if (!window.confirm(`「${path}」を削除しますか。`)) return;
+    if (!window.confirm(t("ide.confirmDeleteFile", { path }))) return;
     project.files = project.files.filter((file) => file.path !== path);
     if (Array.isArray(project.simulation?.files)) {
       project.simulation.files = project.simulation.files.filter(
@@ -1571,7 +1578,7 @@ export function initializeIde({
     buildRunner.cancel();
     buildRunning = false;
     onBuildStateChange(libraryBusy);
-    synthesisButton.textContent = "合成・配置配線";
+    synthesisButton.textContent = t("action.synthesize");
     simulationVersion += 1;
     simRunner.stop();
     simulationRunning = false;
@@ -1593,7 +1600,7 @@ export function initializeIde({
     if (project?.files.some(({ path }) => path.startsWith("build/") && path.endsWith(".fs"))) {
       workflow.restoreArtifact();
     }
-    projectName.textContent = project?.name ?? "なし";
+    projectName.textContent = project?.name ?? t("ide.noProjectName");
     if (project) boardSelect.value = project.board;
     const savedState = project ? readUiState(project.name, project) : { openTabs: [], activeTab: null };
     openTabs = savedState.openTabs;
@@ -1627,7 +1634,7 @@ export function initializeIde({
     renderFsSource(true);
     void refreshProjectSwitcher();
     boardSelect.dispatchEvent(new Event("change", { bubbles: true }));
-    setProjectStatus(project ? "保存しました。" : "プロジェクトがありません。新しいプロジェクトを作成してください。");
+    setProjectStatus(project ? t("ide.saved") : t("ide.noProjectCreate"));
     void librarySelector.refresh();
     notifyAiContext();
   }
@@ -1651,8 +1658,8 @@ export function initializeIde({
         activateProject(initial);
       }
     } catch (error) {
-      setProjectStatus("プロジェクトを読み込めません。");
-      appendProjectLog(`プロジェクト読み込みエラー: ${error.message}`);
+      setProjectStatus(t("ide.projectLoadFailed"));
+      appendProjectLog(t("ide.projectLoadErrorLog", { message: error.message }));
     }
   }
 
@@ -1666,7 +1673,7 @@ export function initializeIde({
     try {
       const names = await store.listProjects();
       if (names.includes(name)) {
-        newProjectError.textContent = "同じ名前のプロジェクトがすでにあります。";
+        newProjectError.textContent = t("ide.projectNameExists");
         return;
       }
       await flushPendingSave();
@@ -1698,7 +1705,7 @@ export function initializeIde({
   async function deleteCurrentProject() {
     if (!canDeleteProject()) return;
     const name = project.name;
-    if (!window.confirm(`「${name}」を削除しますか。\n保存済みのファイルとビルド結果も削除します。この操作は取り消せません。`)) return;
+    if (!window.confirm(t("ide.confirmDeleteProject", { name }))) return;
     const hadPendingSave = saveTimer !== null;
     try {
       await withWorkspaceChange(async () => {
@@ -1717,14 +1724,14 @@ export function initializeIde({
           activateProject(next);
           await refreshProjectSwitcher();
           projectActionStatus.dataset.outcome = "success";
-          projectActionStatus.textContent = `「${name}」を削除しました。`;
+          projectActionStatus.textContent = t("ide.projectDeleted", { name });
         } finally {
           projectDeleting = false;
         }
       });
     } catch (error) {
       if (hadPendingSave && project?.name === name) scheduleSave(false);
-      setProjectActionStatus(`プロジェクトを削除できません: ${error.message}`);
+      setProjectActionStatus(t("ide.projectDeleteError", { message: error.message }));
     }
   }
 
@@ -1742,7 +1749,7 @@ export function initializeIde({
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setProjectActionStatus("ZIP ファイルを書き出しました。");
+      setProjectActionStatus(t("ide.zipExported"));
     } catch (error) {
       setProjectActionStatus(error.message);
     }
@@ -1757,14 +1764,14 @@ export function initializeIde({
       );
       const names = await store.listProjects();
       if (names.includes(imported.project.name)) {
-        setProjectActionStatus("同じ名前のプロジェクトがすでにあります。");
+        setProjectActionStatus(t("ide.projectNameExists"));
         return;
       }
       await flushPendingSave();
       await store.save(imported.project, imported.files);
       projectZipInput.value = "";
       activateProject(imported);
-      setProjectActionStatus("ZIP ファイルを読み込みました。");
+      setProjectActionStatus(t("ide.zipImported"));
     } catch (error) {
       setProjectActionStatus(error.message);
     }
@@ -1800,7 +1807,7 @@ export function initializeIde({
   projectSelect.addEventListener("change", () => {
     if (!project || projectSelect.value === project.name) return;
     void withWorkspaceChange(() => openProject(projectSelect.value)).catch((error) => {
-      setProjectActionStatus(`プロジェクトを切り替えられません: ${error.message}`);
+      setProjectActionStatus(t("ide.projectSwitchError", { message: error.message }));
       void refreshProjectSwitcher();
     });
   });
@@ -1880,10 +1887,10 @@ export function initializeIde({
         for (const strs of scopes.length > 0 ? scopes : [[]]) {
           inject(JSON.stringify({ AddScope: [{ strs, id: "None" }, true] }));
         }
-        waveformStatus.textContent = "波形を表示しています。";
+        waveformStatus.textContent = t("ide.waveformShown");
       }
     } else if (event.data?.type === "toolchain:surfer-waveform-timeout") {
-      waveformStatus.textContent = "波形の読み込みがタイムアウトしました。";
+      waveformStatus.textContent = t("ide.waveformTimeout");
     }
   });
   simulationButton.addEventListener("click", () => void runProjectSimulation());
@@ -1979,7 +1986,7 @@ export function initializeIde({
       updateBoardInformation();
       renderFsSource(true);
       projectActionStatus.dataset.outcome = "success";
-      projectActionStatus.textContent = "選択したボードの clk / led 用制約を生成しました。元の制約は .bak.txt に残しています。";
+      projectActionStatus.textContent = t("ide.constraintsRepaired");
     } catch (error) { projectActionStatus.dataset.outcome = "error"; projectActionStatus.textContent = error.message; }
   });
   document.addEventListener("toolchain:welcome-start", async ({ detail }) => {
@@ -1996,7 +2003,7 @@ export function initializeIde({
       activateProject(created);
       document.dispatchEvent(new Event("toolchain:show-editor"));
       projectActionStatus.dataset.outcome = "success";
-      projectActionStatus.textContent = "Lチカのテンプレートを開きました。合成から進めてください。";
+      projectActionStatus.textContent = t("ide.blinkTemplateOpened");
     } catch (error) { projectActionStatus.dataset.outcome = "error"; projectActionStatus.textContent = error.message; }
   });
   renderFsSource(true);
@@ -2028,7 +2035,7 @@ export function initializeIde({
   }
   function startGradingVerification(kind) {
     const run = { state: gradingState() };
-    gradingResults[kind] = { ...run, outcome: "not-run", reason: "実行中です。完了後に採点します。" };
+    gradingResults[kind] = { ...run, outcome: "not-run", reason: t("ide.gradingPending") };
     notifyAiContext();
     return run;
   }
@@ -2073,10 +2080,10 @@ export function initializeIde({
     else void runProjectFormal();
   });
   const explainVerification = {};
-  for (const [kind, label, status] of [["simulation", "シミュレーション", simulationStatus], ["formal", "形式検証", formalStatus]]) {
+  for (const [kind, label, status] of [["simulation", t("action.simulate"), simulationStatus], ["formal", t("action.formal"), formalStatus]]) {
     const button = document.createElement("button");
     button.id = `ai-explain-${kind}`; button.type = "button"; button.className = "secondary"; button.hidden = true;
-    button.textContent = `${label}の失敗を AI に説明してもらう`;
+    button.textContent = t("ide.explainFailureAi", { label });
     status.after(button); explainVerification[kind] = button;
     button.addEventListener("click", () => document.dispatchEvent(new CustomEvent("toolchain:ai-explain", { detail: { tool: kind, message: status.textContent } })));
   }
@@ -2092,7 +2099,7 @@ export function initializeIde({
   explainBuild.id = "ai-explain-build";
   explainBuild.type = "button";
   explainBuild.className = "secondary";
-  explainBuild.textContent = "ビルドエラーを AI に説明してもらう";
+  explainBuild.textContent = t("ide.explainBuildAi");
   explainBuild.hidden = true;
   problemList.before(explainBuild);
   explainBuild.addEventListener("click", () => document.dispatchEvent(new CustomEvent("toolchain:ai-explain", { detail: { problem: currentProblems[0] } })));
@@ -2113,7 +2120,7 @@ export function initializeIde({
         if (!fileContents.has(activeTab)) activeTab = openTabs[0] ?? project.files.find(({ path }) => !isBinaryPath(path))?.path ?? null;
         workflow.edit();
         renderFileList(); renderFileTabs(); updateEditor(); renderFsSource(true); renderProblems();
-        setProjectStatus("AI の変更を保存しました。合成し直してください。");
+        setProjectStatus(t("ide.aiChangesSaved"));
         notifyAiContext();
         return true;
       });

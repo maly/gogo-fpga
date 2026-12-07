@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NoFormalTargetsError, inspectFormalDesign, validateFormalProperties } from "../../web/lib/formal-properties.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 function design({ sequential = false } = {}) {
   const cells = {

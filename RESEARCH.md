@@ -1,5 +1,7 @@
 # 午後のFPGA 調査記録
 
+English: [RESEARCH-EN.md](RESEARCH-EN.md)
+
 ## 1. 目的と対象ボード
 
 ブラウザー内で VHDL と Verilog の設計、論理合成、配置配線、ビットストリーム作成、Tang Nano への書き込みを行う Web IDE を目指します。設計データをサーバーへ送らない計画です。T0 では旧書き込みアプリから書き込み部を移植しました。

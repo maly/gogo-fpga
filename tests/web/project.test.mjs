@@ -5,6 +5,9 @@ import {
   validatePath,
   validateProject,
 } from "../../web/lib/project.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const validProject = {
   version: 4,

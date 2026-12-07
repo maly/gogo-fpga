@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { COMPLETION_LIMITS, completionContext, sanitizeCompletion, availabilityMessage, createLocalCompleter } from "../../web/lib/local-completion.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 test("completion context is current-file text bounded on UTF-8 boundaries", () => {
   const text = "あ".repeat(3000) + "xyz" + "い".repeat(3000);

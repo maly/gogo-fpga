@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createSimRunner, extractVcd, NO_VCD_MESSAGE, vcdRootScopes } from "../../web/lib/sim-runner.mjs";
+import { createSimRunner, extractVcd, noVcdMessage, vcdRootScopes } from "../../web/lib/sim-runner.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("en");
 
 test("waveform scope selection follows the VCD rather than the simulation module", () => {
   const header = [
@@ -112,8 +115,9 @@ test("a successful simulator exit without VCD is a failure", async () => {
   const result = await runner.run({ files, top: "top", timeLimitMs: 100 });
   assert.equal(result.outcome, "failed");
   assert.equal(result.status, 0);
-  assert.match(result.stderr, new RegExp(NO_VCD_MESSAGE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  assert.equal(result.diagnostics.at(-1).message, NO_VCD_MESSAGE);
+  const message = noVcdMessage();
+  assert.match(result.stderr, new RegExp(message.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.equal(result.diagnostics.at(-1).message, message);
   runner.dispose();
 });
 

@@ -1,3 +1,5 @@
+import { t } from "./i18n.mjs";
+
 const repository = "https://github.com/uist1idrju3i/gogo-fpga";
 
 export function publicationView(info) {
@@ -8,12 +10,12 @@ export function publicationView(info) {
       !Number.isFinite(Date.parse(info.commit_date)) ||
       new Date(info.commit_date).toISOString().replace(".000Z", "Z") !== info.commit_date ||
       !new RegExp(`^${repository.replaceAll(".", "\\.")}/actions/runs/[1-9][0-9]{0,19}$`).test(info.run_url)) {
-    return { label: "開発版" };
+    return { label: t("publication.development") };
   }
   return {
-    label: `公開版 ${info.short_sha}`,
+    label: t("publication.release", { sha: info.short_sha }),
     href: `${repository}/commit/${info.sha}`,
-    title: `元コミット: ${info.sha}\nコミット日時: ${info.commit_date}\nビルド: ${info.run_url}`,
+    title: t("publication.title", { sha: info.sha, date: info.commit_date, url: info.run_url }),
   };
 }
 

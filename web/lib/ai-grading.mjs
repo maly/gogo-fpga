@@ -1,3 +1,5 @@
+import { t } from "./i18n.mjs";
+
 export const GRADING_LIMITS = Object.freeze({ criteria: 20, points: 1000, id: 64, title: 200, comment: 2000, rubricBytes: 16384 });
 
 const exactKeys = (value, keys) => value !== null && typeof value === "object" && !Array.isArray(value) &&
@@ -22,9 +24,9 @@ export function validateRubric(value) {
 
 export function defaultRubric() {
   return { version: 1, criteria: [
-    { id: "simulation", title: "シミュレーションの合格", points: 50, check: "simulation" },
-    { id: "formal", title: "形式検証の合格", points: 50, check: "formal" },
-    { id: "design", title: "設計への講評", points: 0, check: "comment" },
+    { id: "simulation", title: t("ai.grading.rubric.simulation"), points: 50, check: "simulation" },
+    { id: "formal", title: t("ai.grading.rubric.formal"), points: 50, check: "formal" },
+    { id: "design", title: t("ai.grading.rubric.design"), points: 0, check: "comment" },
   ] };
 }
 
@@ -36,7 +38,7 @@ export function loadRubric(files) {
     if (!(bytes instanceof Uint8Array) || bytes.length > GRADING_LIMITS.rubricBytes) throw new Error("rubric");
     return { rubric: validateRubric(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes))), isDefault: false };
   } catch {
-    return { error: "rubric.json の形式を確認してください。採点できません。項目のキー、重複、文字数、配点の上限を確認してください。" };
+    return { error: t("ai.grading.rubricError") };
   }
 }
 
@@ -44,13 +46,13 @@ export function scoreRubric(rubric, results = {}, state) {
   const checked = validateRubric(rubric);
   const criteria = checked.criteria.map(criterion => {
     const result = results[criterion.check];
-    let status, reason;
-    if (criterion.check === "comment") { status = "講評のみ"; reason = "点数には含めません。"; }
-    else if (!result) { status = "未実行"; reason = "この端末ではまだ実行していません。"; }
-    else if (!state || result.state !== state) { status = "未実行"; reason = "ファイルまたは検証設定が変わりました。再実行してください。"; }
-    else if (result.outcome === "not-run") { status = "未実行"; reason = result.reason; }
-    else { status = result.outcome === "ok" ? "合格" : "不合格"; reason = result.reason; }
-    return { ...criterion, status, reason, score: status === "合格" ? criterion.points : 0 };
+    let statusKey, reason, passed = false;
+    if (criterion.check === "comment") { statusKey = "ai.grading.status.commentOnly"; reason = t("ai.grading.reason.commentNotScored"); }
+    else if (!result) { statusKey = "ai.grading.status.notRun"; reason = t("ai.grading.reason.notRun"); }
+    else if (!state || result.state !== state) { statusKey = "ai.grading.status.notRun"; reason = t("ai.grading.reason.stale"); }
+    else if (result.outcome === "not-run") { statusKey = "ai.grading.status.notRun"; reason = result.reason; }
+    else { passed = result.outcome === "ok"; statusKey = passed ? "ai.grading.status.passed" : "ai.grading.status.failed"; reason = result.reason; }
+    return { ...criterion, status: t(statusKey), reason, score: passed ? criterion.points : 0 };
   });
   return { rubric: checked, criteria, total: criteria.reduce((sum, item) => sum + item.score, 0), maximum: criteria.reduce((sum, item) => sum + item.points, 0) };
 }
@@ -77,6 +79,6 @@ export function parseGradeComments(text, { structured = false, rubric } = {}) {
     }
     return { comments: body.comments, error: null };
   } catch {
-    return { comments: [], error: "講評を項目に結び付けられませんでした。応答の本文を表示します。点数は端末での採点結果のままです。" };
+    return { comments: [], error: t("ai.grading.commentsUnbound") };
   }
 }

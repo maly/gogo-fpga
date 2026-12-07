@@ -3,6 +3,7 @@ import {
   PROJECT_VERSION,
   validateProject,
 } from "./project.mjs";
+import { t } from "./i18n.mjs";
 
 export const TEMPLATE_PINS = Object.freeze({
   tangnano1k: Object.freeze({
@@ -49,7 +50,7 @@ export const TEMPLATE_PINS = Object.freeze({
 export function generateCst(boardId) {
   const pins = TEMPLATE_PINS[boardId];
   if (!pins) {
-    throw new Error(`対応していないボードです: ${boardId}`);
+    throw new Error(t("templates.unsupportedBoard", { board: boardId }));
   }
 
   return [
@@ -63,15 +64,15 @@ export function generateCst(boardId) {
 }
 
 export function repairTemplateConstraints(project, files) {
-  if (!TEMPLATE_PINS[project?.board]) throw new Error("このボードの制約テンプレートはありません。");
+  if (!TEMPLATE_PINS[project?.board]) throw new Error(t("templates.noConstraintTemplate"));
   const target = `constraints/${project.board}.cst`;
-  if (files.has(target)) throw new Error("対応する制約ファイルが既にあります。内容を確認してください。");
+  if (files.has(target)) throw new Error(t("templates.constraintExists"));
   const nextFiles = new Map(files);
   let repaired = false;
   const entries = project.files.map((entry) => {
     const board = entry.path.match(/^constraints\/([^/]+)\.cst$/)?.[1];
     if (!board || board === project.board || !TEMPLATE_PINS[board]) return entry;
-    if (!files.has(entry.path)) throw new Error("元の制約ファイルを読み込めません。");
+    if (!files.has(entry.path)) throw new Error(t("templates.cannotReadOriginal"));
     let path = `${entry.path}.bak.txt`;
     for (let number = 1; nextFiles.has(path); number += 1) path = `${entry.path}.bak.${number}.txt`;
     nextFiles.set(path, files.get(entry.path));
@@ -79,7 +80,7 @@ export function repairTemplateConstraints(project, files) {
     repaired = true;
     return { ...entry, path };
   });
-  if (!repaired) throw new Error("置き換えられるボードの制約ファイルがありません。");
+  if (!repaired) throw new Error(t("templates.nothingToReplace"));
   nextFiles.set(target, generateCst(project.board));
   return { project: { ...project, files: [...entries, { path: target }] }, files: nextFiles, path: target };
 }
@@ -89,6 +90,8 @@ function verilogTemplate() {
     "`timescale 1ns/1ps",
     "module top(input wire clk, output reg led);",
     "  reg [23:0] counter = 24'd0;",
+    "",
+    "  initial led = 1'b0;",
     "",
     "  always @(posedge clk) begin",
     "    if (counter == 24'd13499999) begin",
@@ -162,10 +165,10 @@ function vhdlTemplate() {
 
 export function createBlinkTemplate(boardId, language) {
   if (!TEMPLATE_PINS[boardId]) {
-    throw new Error(`対応していないボードです: ${boardId}`);
+    throw new Error(t("templates.unsupportedBoard", { board: boardId }));
   }
   if (language !== "verilog" && language !== "vhdl") {
-    throw new Error(`対応していない HDL です: ${language}`);
+    throw new Error(t("templates.unsupportedHdl", { language }));
   }
 
   const sourcePath = language === "verilog" ? "src/top.v" : "src/top.vhd";
@@ -196,7 +199,7 @@ export function createBlinkTemplate(boardId, language) {
 
   const validation = validateProject(project);
   if (!validation.ok) {
-    throw new Error(`テンプレートのプロジェクトが不正です: ${validation.errors.join(" ")}`);
+    throw new Error(t("templates.invalidProject", { errors: validation.errors.join(" ") }));
   }
   return { project, files };
 }

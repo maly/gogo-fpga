@@ -6,7 +6,7 @@ import { createChatPreview } from "../../web/lib/openrouter-chat.mjs";
 import { AI_SKILLS, buildSystemPrompt } from "../../web/lib/ai-skills.mjs";
 
 test("every skill explains omitted earlier materials", () => {
-  for (const skill of AI_SKILLS) assert.match(buildSystemPrompt(skill.id), /sha256.*推測せず.*再送/s);
+  for (const skill of AI_SKILLS) assert.match(buildSystemPrompt(skill.id), /sha256.*Do not guess.*resend/s);
 });
 
 test("compact materials retain metadata and UTF-8 hashes without modifying the full turn", async () => {

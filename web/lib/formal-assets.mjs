@@ -1,5 +1,6 @@
 import { createVerifiedAssetLoader, safePath } from "./verified-assets.mjs";
 import { FORMAL_SOLVERS } from "./formal-capabilities.mjs";
+import { t } from "./i18n.mjs";
 
 const encoder = new TextEncoder();
 const MAX_PYTHON_BYTES = 64 * 1024 * 1024;
@@ -48,7 +49,7 @@ async function loadWithin(work, { signal, timeoutMs = 60_000 } = {}) {
   const onAbort = () => rejectAbort(controller.signal.reason);
   controller.signal.addEventListener("abort", onAbort, { once: true });
   const timer = setTimeout(() => controller.abort(
-    new DOMException("形式検証の資材取得が時間上限に達しました", "TimeoutError"),
+    new DOMException(t("ide.formalAssetsTimeout"), "TimeoutError"),
   ), timeoutMs);
   try {
     return await Promise.race([work(controller.signal), aborted]);

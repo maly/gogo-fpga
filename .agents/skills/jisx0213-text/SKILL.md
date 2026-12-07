@@ -1,62 +1,62 @@
 ---
 name: jisx0213-text
-description: 午後のFPGA のファイルに文字を書くとき、JIS X 0213:2004 の範囲外の文字（簡体字、絵文字、特殊記号など）を避け、upstream 由来のファイルや原文の引用にだけ例外を認めるために使う。CI の JIS X 0213 検査が失敗・警告したとき、引用や upstream のファイルを追加するとき、`.github/jisx0213-allowlist.tsv` を編集するときにも使う。
+description: Use when writing text into Afternoon FPGA files to stay within JIS X 0213:2004 and avoid out-of-range characters (simplified Chinese characters, emoji, special symbols), allowing exceptions only for upstream-derived files and quotations of original text. Also use when the CI JIS X 0213 check fails or warns, when adding quotations or upstream files, or when editing `.github/jisx0213-allowlist.tsv`.
 ---
 
-# jisx0213-text（文字の範囲と例外）
+# jisx0213-text (character range and exceptions)
 
-追跡しているテキストファイルの文字を JIS X 0213:2004 の範囲内に保ちます。CI の `agent-docs` ワークフローは `.github/scripts/check-jisx0213.py` を実行し、文書だけでなく Web 画面の文言（`web/`）、テスト、スクリプトのコメントも検査します。
+Keep characters in tracked text files within JIS X 0213:2004. The `agent-docs` CI workflow runs `.github/scripts/check-jisx0213.py` and checks not only documents but also web screen wording (`web/`), tests and script comments.
 
-## 判定の基準
+## Decision criteria
 
-- 基準は Project X0213 の公式対応表（`.github/scripts/data/jisx0213-2004-std.txt`）です。表は SHA-256 で固定しているため、編集しません。
-- 範囲内とするのは、表の単独の符号位置、表にある 2 符号位置の結合列（`か゚` など）、表の注記にある Fullwidth/Windows の別表現、ASCII の印字文字、TAB、LF、CR です。
-- Python の `euc_jis_2004` などの codec では判定しません。公式表と約 3,300 の符号位置で結果が異なります。
-- 第3・第4水準漢字（表で `[2000]`/`[2004]` 印のある漢字）は警告です。`关`、`开` などの簡体字の一部もこの範囲に入るため、警告が出たら字体を確かめます。
-- バイナリファイル（NUL を含むもの）とシンボリックリンクは検査しません。`vendor/` は submodule のため対象外です。
+- The basis is the official Project X0213 mapping table (`.github/scripts/data/jisx0213-2004-std.txt`). The table is pinned by SHA-256, so do not edit it.
+- In range are single code points in the table, the two-code-point combinations listed in the table (`か゚` and similar), the Fullwidth/Windows alternative representations noted in the table, printable ASCII, TAB, LF and CR.
+- Do not judge with Python codecs such as `euc_jis_2004`. They disagree with the official table at about 3,300 code points.
+- Level 3 and level 4 kanji (marked `[2000]`/`[2004]` in the table) are warnings. Some simplified Chinese characters such as `关` and `开` fall into this range too, so check the glyph when a warning appears.
+- Binary files (those containing NUL) and symbolic links are not checked. `vendor/` is out of scope because it is a submodule.
 
-## 自分で書く文章
+## Text you write yourself
 
-範囲外の文字は、次のように範囲内の文字や言葉に置き換えます。
+Replace out-of-range characters with in-range characters or words as follows.
 
-| 範囲外 | 置き換え |
+| Out of range | Replacement |
 |---|---|
-| `µ`（U+00B5 MICRO SIGN） | `μ`（U+03BC） |
-| `≥` / `≤` | `≧` / `≦`、または「以上」「以下」 |
-| 絵文字（`🥈`、`✅`、`⚠️` など） | 言葉にする（「2 位」「済」「注意」） |
-| 簡体字（`这`、`说`、`载`、`动` など） | 日本の字体（這、説、載、動）。原文の引用ならそのまま残す（後述） |
+| `µ` (U+00B5 MICRO SIGN) | `μ` (U+03BC) |
+| `≥` / `≤` | `≧` / `≦`, or the words 「以上」「以下」 |
+| Emoji (`🥈`, `✅`, `⚠️` and similar) | Words (「2 位」「済」「注意」) |
+| Simplified Chinese characters (`这`, `说`, `载`, `动` and similar) | Japanese glyphs (這、説、載、動). If it is a quotation of original text, leave it as is (see below) |
 
-`→`、`—`、`①`、`≒`、`±`、`×`、`°` は範囲内なので、そのまま使えます。画面の記号（チェック、警告など）も絵文字ではなく言葉か CSS で表します。迷ったときは次のコマンドで確かめてください。
+`→`, `—`, `①`, `≒`, `±`, `×` and `°` are in range and can be used directly. On-screen symbols (checks, warnings and so on) are also expressed with words or CSS, not emoji. When unsure, check with the following command.
 
 ```sh
 python3 .github/scripts/check-jisx0213.py <file>
 ```
 
-## 原文の引用
+## Quoting original text
 
-- upstream のエラー文、中国語の資料、英語ページの題名など、原文を正確に示す必要がある場合は、原文を書き換えません。
-- Markdown では、コードスパン、コードブロック、引用行（`>`）のどれかで囲みます。地の文には書きません。
-- `.github/jisx0213-allowlist.tsv` に `quote` 行を追加します。形式は `quote<TAB><パス><TAB><文字><TAB><理由>` です。`<文字>` には引用に含まれる範囲外の文字をすべて並べ、理由には出典を一言で書きます。
-- `quote` は Markdown の引用の文脈だけで効きます。同じ文字が地の文にあればエラーです。Markdown 以外のファイルでは `quote` は効きません。
-- 翻訳や要約は自分の文章として扱い、範囲内の文字で書きます。
+- When the original must be shown exactly (upstream error messages, Chinese material, titles of English pages and so on), do not rewrite the original.
+- In Markdown, enclose it in a code span, a code block or a quote line (`>`). Do not put it in running text.
+- Add a `quote` line to `.github/jisx0213-allowlist.tsv`. The format is `quote<TAB><path><TAB><characters><TAB><reason>`. List every out-of-range character contained in the quotation in `<characters>`, and state the source briefly in the reason.
+- `quote` is effective only in the context of a Markdown quotation. The same character in running text is an error. In files other than Markdown, `quote` has no effect.
+- Treat translations and summaries as your own text and write them with in-range characters.
 
-## upstream 由来のファイル
+## Upstream-derived files
 
-- upstream から取り込んだファイル（ライセンス文、生成物など）を `vendor/` の外に置き、範囲外の文字が含まれる場合は `file<TAB><パスまたは glob><TAB>*<TAB><理由>` を追加します。理由には取り込み元を書きます。
-- 自分で書くファイルを `file` で許可しません。
+- When placing a file imported from upstream (license text, generated artifacts and so on) outside `vendor/` and it contains out-of-range characters, add `file<TAB><path or glob><TAB>*<TAB><reason>`. State the import source in the reason.
+- Never allow files you write yourself with `file`.
 
-## 例外を足す前の確認
+## Checks before adding an exception
 
-1. 自分の文章なら、置き換えます。例外にしません。
-2. 原文の引用なら、引用の文脈で囲み、`quote` を足します。
-3. upstream のファイルそのものなら、`file` を足します。
-4. 文字や引用を消したときは、対応する allowlist の行も消します。使われていない行は CI でエラーになります。
-5. 記録や引用の文言を、検査に通すために書き換えません。
+1. If it is your own text, replace the character. Do not make an exception.
+2. If it is a quotation of original text, enclose it in a quotation context and add `quote`.
+3. If it is an upstream file itself, add `file`.
+4. When you delete a character or quotation, delete the matching allowlist line too. Unused lines are an error in CI.
+5. Do not rewrite records or quoted wording just to pass the check.
 
-## 確認
+## Verification
 
 ```sh
-python3 .github/scripts/check-jisx0213.py           # 追跡しているテキスト全体
-python3 .github/scripts/check-jisx0213.py --strict  # 警告もエラーとして扱う
-sh tests/check-jisx0213/run.sh                      # 検査器自体のテスト
+python3 .github/scripts/check-jisx0213.py           # all tracked text
+python3 .github/scripts/check-jisx0213.py --strict  # treat warnings as errors too
+sh tests/check-jisx0213/run.sh                      # tests for the checker itself
 ```

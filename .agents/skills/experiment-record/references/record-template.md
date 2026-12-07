@@ -1,59 +1,59 @@
-# <S 番号> <実験の名前>
+# <S number> <experiment name>
 
-- 状態: 計画 / 実施中 / 完了 / 中止 / 置換（置換したときは新しい記録へのリンク）
-- 日付: YYYY-MM-DD
-- 担当: <人またはエージェント>
-- 関連: <PR・Issue・調査文書へのリンク>
+- Status: planned / running / done / aborted / superseded (link the new record when superseded)
+- Date: YYYY-MM-DD
+- Owner: <person or agent>
+- Related: <links to Pull Requests, Issues or research documents>
 
-## 目的と仮説
+## Purpose and hypothesis
 
-<何を確かめるか。期待する結果とその理由>
+<What you are confirming. The expected result and why>
 
-## 採否の基準（結果を見る前に書く）
+## Acceptance criteria (write before seeing results)
 
-<例: 基準より 3% を超えて速く、8 件中 5 件以上で範囲が重ならなければ採用>
+<Example: adopt if it is more than 3% faster than the baseline and the ranges do not overlap in at least 5 of 8 runs>
 
-## 条件
+## Conditions
 
-| 項目 | 値 |
+| Item | Value |
 |---|---|
-| 基準の commit | <SHA> |
-| ホスト | <OS、CPU 数、メモリー> |
-| Emscripten / emsdk | <`emcc --version` と emsdk のタグ> |
-| Node.js / Chromium | <`node --version`、Playwright の Chromium の版> |
-| submodule | <`git submodule status` の値> |
-| 使ったツールの版 | <実際に使われたバイナリから取った値> |
-| 出力先と状態 | <`BUILD_ROOT` などのパス、作り直したか使い回したか> |
-| 変える条件 | <変数と水準> |
-| 変えない条件 | <固定した設定> |
-| 繰り返し | <回数、実行の順番（交互か）、集計の方法> |
+| Baseline commit | <SHA> |
+| Host | <OS, CPU count, memory> |
+| Emscripten / emsdk | <`emcc --version` and the emsdk tag> |
+| Node.js / Chromium | <`node --version`, Playwright Chromium version> |
+| Submodules | <values from `git submodule status`> |
+| Tool versions used | <taken from the binaries actually used> |
+| Output location and state | <paths such as `BUILD_ROOT`, whether rebuilt or reused> |
+| Conditions to change | <variables and levels> |
+| Conditions to keep | <fixed settings> |
+| Repeats | <count, run order (alternating or not), aggregation method> |
 
-## 手順
+## Procedure
 
 ```sh
-<そのまま再実行できるコマンドと環境変数>
+<commands and environment variables that can be rerun as-is>
 ```
 
-## 計測器の検証
+## Instrument validation
 
-<既知の負荷での反応、A/A 試行、負の対照の結果>
+<Response to a known load, A/A trials, negative-control results>
 
-## 結果
+## Results
 
-<要約の表。生の値は同じ名前の .csv を参照>
+<Summary table. Raw values are in the same-named .csv>
 
-## 捨てた試行と経緯
+## Discarded trials and history
 
-<失敗・中止した試行、その理由、何を直したか>
+<Failed or aborted trials, their reasons, what was fixed>
 
-## 結論
+## Conclusion
 
-<採否と、その根拠。仮想デバイスでの値は実機の値ではないことの明記>
+<Adoption decision and its basis. State that values from virtual devices are not real-hardware values>
 
-## 未確認の点
+## Unconfirmed points
 
-<実機の Tang Nano やブラウザーでしか確かめられないことなど>
+<Things only confirmable on a real Tang Nano or in a browser>
 
-## ログ
+## Logs
 
-<リポジトリに入れていないログの再生成方法と SHA-256>
+<How to regenerate logs not stored in the repository, and their SHA-256>

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSatScripts, runSatFormal } from "../../web/lib/formal-sat.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const config = { sources: ["src/top.v"], top: "top", depth: 4 };
 const document = { modules: { top: { ports: {}, cells: {
@@ -104,4 +107,17 @@ test("unknown, crash, timeout, base-only, malformed and ambiguous statuses fail 
     (value) => { value.files = null; },
   ]) assert.equal((await runSatFormal({ ...config, ...execution({ mutate }) })).status, "error");
   assert.equal((await runSatFormal({ ...config, execute: async () => { throw new Error("worker crashed"); } })).status, "error");
+});
+
+test("a failed preparation reports the tool log", async () => {
+  const run = execution({ mutate: (value, phase) => {
+    if (phase !== "prepare") return;
+    value.exitCode = 1;
+    value.stdout = "Yosys 0.71";
+    value.stderr = "ERROR: unsupported cell";
+  } });
+  const result = await runSatFormal({ ...config, ...run });
+  assert.equal(result.status, "error");
+  assert.match(result.message, /^形式検証の準備に失敗しました。/);
+  assert.match(result.message, /ERROR: unsupported cell/);
 });

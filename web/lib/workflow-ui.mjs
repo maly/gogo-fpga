@@ -1,17 +1,30 @@
 import { DESIGN_FLOW_INITIAL_STATE, transitionDesignFlow } from "./design-flow.mjs";
+import { t } from "./i18n.mjs";
+
+const STATUS_KEYS = {
+  "未実行": "workflow.notRun",
+  "実行中": "workflow.running",
+  "成功": "workflow.success",
+  "警告": "workflow.warning",
+  "失敗": "workflow.failed",
+};
+
+function statusText(value) {
+  return STATUS_KEYS[value] ? t(STATUS_KEYS[value]) : value;
+}
 
 export function workflowView(state, { stale = false, warnings = false, verification = "未実行", lastEvent = null } = {}) {
   const busy = ["loading_tools", "building"].includes(state);
   const built = ["built", "writing", "written", "write_failed"].includes(state);
-  const synthesis = busy ? "実行中" : state === "build_failed" ? "失敗"
-    : stale || state === "stale" ? "古い" : built ? warnings ? "警告" : "成功" : "未実行";
+  const synthesis = busy ? t("workflow.running") : state === "build_failed" ? t("workflow.failed")
+    : stale || state === "stale" ? t("workflow.stale") : built ? warnings ? t("workflow.warning") : t("workflow.success") : t("workflow.notRun");
   return {
-    stage: busy ? null : stale || state === "stale" ? "再合成が必要"
-      : state === "editing" && lastEvent === "build_cancelled" ? "中止しました"
-      : ({ built: "ビルド完了", written: "書き込み完了", writing: "書き込み中", write_failed: "書き込み失敗", build_failed: "ビルド失敗" }[state] ?? ""),
-    primary: busy ? "中止" : stale || state === "stale" ? "合成し直す" : built ? "書き込む" : "合成・配置配線",
-    steps: [["editing", "stale", "build_failed"].includes(state) ? "現在" : "成功", synthesis,
-      verification, stale ? "古い" : state === "writing" ? "実行中" : state === "written" ? "成功" : state === "write_failed" ? "失敗" : "未実行"],
+    stage: busy ? null : stale || state === "stale" ? t("workflow.rebuildNeeded")
+      : state === "editing" && lastEvent === "build_cancelled" ? t("workflow.cancelled")
+      : ({ built: t("workflow.built"), written: t("workflow.written"), writing: t("workflow.writing"), write_failed: t("workflow.writeFailed"), build_failed: t("workflow.buildFailed") }[state] ?? ""),
+    primary: busy ? t("workflow.stop") : stale || state === "stale" ? t("workflow.rebuildAction") : built ? t("action.program") : t("action.synthesize"),
+    steps: [["editing", "stale", "build_failed"].includes(state) ? t("workflow.current") : t("workflow.success"), synthesis,
+      statusText(verification), stale ? t("workflow.stale") : state === "writing" ? t("workflow.running") : state === "written" ? t("workflow.success") : state === "write_failed" ? t("workflow.failed") : t("workflow.notRun")],
   };
 }
 

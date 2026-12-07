@@ -1,3 +1,5 @@
+import { t } from "./i18n.mjs";
+
 const IDCODE_MISMATCH =
   /mismatch between target['’]s idcode and bitstream idcode|idcode.{0,30}(?:mismatch|does not match)|(?:mismatch|does not match).{0,30}idcode/i;
 const DEVICE_MISSING =
@@ -15,30 +17,30 @@ export function classifyResult({
   operation = "write",
 }) {
   const failureReason = operation === "dump"
-    ? "読み出し失敗"
+    ? t("result.dumpFailed")
     : operation === "erase"
-      ? "消去失敗"
-      : "書き込み失敗";
+      ? t("result.eraseFailed")
+      : t("result.writeFailed");
   if (timedOut || TIMEOUT.test(log)) {
-    return { ok: false, reason: "タイムアウト" };
+    return { ok: false, reason: t("result.timeout") };
   }
   if (IDCODE_MISMATCH.test(log)) {
-    return { ok: false, reason: "IDCODE 不一致" };
+    return { ok: false, reason: t("result.idcodeMismatch") };
   }
   if (DEVICE_MISSING.test(log)) {
-    return { ok: false, reason: "デバイスなし" };
+    return { ok: false, reason: t("result.noDevice") };
   }
   if (UNSUPPORTED_BOARD.test(log)) {
-    return { ok: false, reason: "未対応のボード" };
+    return { ok: false, reason: t("result.unsupportedBoard") };
   }
   if (INVALID_FILE.test(log)) {
-    return { ok: false, reason: "ファイル読み込み失敗" };
+    return { ok: false, reason: t("result.fileLoadFailed") };
   }
   if (RUNTIME_FAILURE.test(log)) {
-    return { ok: false, reason: "実行環境エラー" };
+    return { ok: false, reason: t("result.runtimeError") };
   }
   if (exitCode !== 0 || /\bFAIL\b/i.test(log)) {
     return { ok: false, reason: failureReason };
   }
-  return { ok: true, reason: "成功" };
+  return { ok: true, reason: t("result.success") };
 }

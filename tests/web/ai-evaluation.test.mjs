@@ -5,7 +5,9 @@ import { defaultRubric, scoreRubric } from "../../web/lib/ai-grading.mjs";
 import { parseAiReferences } from "../../web/lib/ai-references.mjs";
 import { parseAiAnswer } from "../../web/lib/ai-structured.mjs";
 import { CHAT_URL, createChatPreview, sendChatPreview } from "../../web/lib/openrouter-chat.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
 
+useLanguage("ja");
 const origin = "https://ide.example.test";
 const catalog = [{ id: "fixture/model", supported_parameters: ["structured_outputs"] }];
 const unselected = ["notes.txt", "未選択の資料です。"];
@@ -78,7 +80,7 @@ for (const item of evaluationCases) {
       assert.deepEqual(result.proposals.valid.map(({ path, content }) => [path, content]),
         item.change ? [[item.change.path, item.expectedContent]] : []);
       if (item.skill === "teach") {
-        assert.ok(!payload.messages[0].content.includes("完全な答えを出せ"));
+        assert.ok(!payload.messages[0].content.includes("give a complete answer"));
         assert.equal(user.hintLevel, item.hintLevel);
         const sent = new Map(user.files.map(({ path, content }) => [path, content]));
         assert.deepEqual(parseAiReferences(result.answer, sent).map(({ path, line }) => [path, line]), [[item.path, 2]]);

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PROPOSAL_LIMITS, createProposalEditor, parseProposals, proposalDiff, proposalSnapshot, validateProposals } from "../../web/lib/ai-proposals.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const initial = () => new Map([["src/top.v", "old\n"], ["constraints/tangnano9k.cst", "pins"], ["libraries/demo/sources/x.v", "library"], ["build/top.fs", new Uint8Array([0, 1])]]);
 const change = (path = "src/top.v", content = "new\n") => ({ path, content, reason: "test" });

@@ -1,10 +1,12 @@
+import { t } from "./i18n.mjs";
+
 const propertyTypes = new Map([
   ["$assert", "assert"], ["$assume", "assume"], ["$cover", "cover"],
 ]);
 
 export class NoFormalTargetsError extends Error {
   constructor(target) {
-    super(`検証対象が見つかりません。${target} の性質を追加するか、性質に合うモードを選んでください。`);
+    super(t("formal.noTargets", { target }));
     this.name = "NoFormalTargetsError";
     this.target = target;
   }

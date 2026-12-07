@@ -1,2 +1,4 @@
 # path	kind	max_bytes	reason
 # Exact Markdown paths only. Remove entries once their size is at or below 40000 bytes.
+RESEARCH.md	indivisible-record	45000	Authoritative research index of the repository. Splitting it is a separate document-structure task, and the English twin must mirror it link for link.
+RESEARCH-EN.md	indivisible-record	45000	English twin of RESEARCH.md, kept 1:1 with the Japanese original so that links and section numbers stay in parity.

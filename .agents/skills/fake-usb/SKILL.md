@@ -1,34 +1,34 @@
 ---
 name: fake-usb
-description: 午後のFPGA の書き込み機能で使う仮想デバイス（tests/sim/fake-webusb.mjs の FT2232/MPSSE、GOWIN TAP、NOR フラッシュ）を拡張・修正するとき、仮想 USB のテストが失敗したとき、新しい操作やボードを仮想 USB で確かめるときに使う。upstream の手順に合わせ、負の対照で失敗を検出できることを確かめる。
+description: Use when extending or fixing the virtual devices used by the Afternoon FPGA flashing feature (FT2232/MPSSE, GOWIN TAP and NOR flash in tests/sim/fake-webusb.mjs), when a virtual USB test fails, or when confirming a new operation or board on virtual USB. Match upstream procedures and confirm with negative controls that failures can be detected.
 ---
 
-# fake-usb（仮想デバイスの拡張）
+# fake-usb (extending virtual devices)
 
-実機の Tang Nano が手元にないため、書き込みの確認は仮想デバイスに頼っています。仮想デバイスの誤りは、そのまま「通るはずのないテストが通る」「正しい製品が失敗する」につながります。
+Because a real Tang Nano is not at hand, flashing is verified through virtual devices. An error in the virtual device directly leads to "tests that should never pass do pass" or "a correct product fails".
 
-## 構成
+## Structure
 
-| 部品 | 場所 | 根拠 |
+| Part | Location | Basis |
 |---|---|---|
-| WebUSB の `USBDevice` と FT2232（VID `0x0403`、PID `0x6010`、インターフェース A、bulk IN `0x81`、OUT `0x02`） | `FakeUSBDevice` | libusb の `emscripten_webusb.cpp`、libftdi |
-| MPSSE のコマンドとビット単位の読み出し | `FakeUSBDevice`、`packMpsseBitModeRead()` | FTDI AN_108。ビット単位の読み出しは上位のビットに詰まる |
-| GOWIN TAP（IDCODE、SRAM、内蔵フラッシュ、状態レジスター） | `GowinTap` | `vendor/openFPGALoader/src/gowin.cpp` |
-| 外付け NOR（20K: 8 MiB、4K/9K: 4 MiB） | `GowinTap` の NOR の部分 | `src/spiFlash.cpp`。JEDEC ID は汎用の値で、実機の品番ではない |
-| GW1N（4K/9K）の外付けフラッシュ経路 | BSCAN の部分 | `gowin.cpp` の `spi_put()`。JTAG のデータの shift で SPI を 1 ビットずつ動かす |
-| 故障の注入 | `createFakeUsb(idcode, { faults })` | `doneNever`、`eflashBusyForever`、`norBusyForever`、`protectedNor`、`corruptNorReadback`、`disconnectAfter`、`norSeed` |
+| WebUSB `USBDevice` and FT2232 (VID `0x0403`, PID `0x6010`, interface A, bulk IN `0x81`, OUT `0x02`) | `FakeUSBDevice` | libusb `emscripten_webusb.cpp`, libftdi |
+| MPSSE commands and bit-level reads | `FakeUSBDevice`, `packMpsseBitModeRead()` | FTDI AN_108. Bit-level reads pack into the upper bits |
+| GOWIN TAP (IDCODE, SRAM, embedded flash, status registers) | `GowinTap` | `vendor/openFPGALoader/src/gowin.cpp` |
+| External NOR (20K: 8 MiB, 4K/9K: 4 MiB) | the NOR part of `GowinTap` | `src/spiFlash.cpp`. The JEDEC ID is a generic value, not the real part number |
+| External flash path of GW1N (4K/9K) | the BSCAN part | `spi_put()` in `gowin.cpp`. SPI is clocked one bit at a time through JTAG data shifts |
+| Fault injection | `createFakeUsb(idcode, { faults })` | `doneNever`, `eflashBusyForever`, `norBusyForever`, `protectedNor`, `corruptNorReadback`, `disconnectAfter`, `norSeed` |
 
-## 手順
+## Procedure
 
-1. 先に upstream を読みます。追う手順の関数と行番号（例: `gowin.cpp:1053-1083`）を控え、コメントに書きます。推測で応答を作りません。
-2. 仕様の資料（FTDI AN_108、JEDEC の SPI NOR のコマンド、Sipeed の資料）で確かめられる値と、確かめられない値を分けます。確かめられない値（実機のフラッシュの品番など）は、汎用の値であることを RESEARCH.md に書きます。
-3. 正常系のテストを足します。書き込みなら、仮想デバイスが受け取ったデータを `.fs` の中身と比べます。終了コードだけで判定しません。
-4. 負の対照を必ず足します。故障を注入した回で、テストが失敗を検出することを確かめます（例: `corruptNorReadback` で `--verify` が失敗する、1 ビット壊した比較が不一致になる）。注入が実際に効いたことも assert します（例: `result.readCorrupted`）。
-5. テストが失敗したら、製品の誤りと決める前に、仮想デバイスを upstream と仕様に照らし合わせます。20K の `--verify` の失敗は、仮想デバイスの MPSSE の詰め方の誤りでした。
-6. 大きな結果（NOR の内容など）は stderr ではなくファイルで受け渡します。BSCAN の経路は重いので、テストは `--test-concurrency=1` で直列に流し、単独と全体の両方の時間を見ます。
-7. 仮想デバイスでの時間は、実機の値ではないと明記します。
+1. Read upstream first. Note the function and line numbers of the procedure you follow (for example `gowin.cpp:1053-1083`) and write them in a comment. Do not invent responses by guesswork.
+2. Separate values that can be confirmed from specification material (FTDI AN_108, JEDEC SPI NOR commands, Sipeed documentation) from values that cannot. For values that cannot be confirmed (such as the real flash part number), write in RESEARCH.md that they are generic values.
+3. Add a happy-path test. For flashing, compare the data received by the virtual device with the contents of the `.fs` file. Do not judge by exit code alone.
+4. Always add a negative control. Confirm that the test detects failure in the run with the injected fault (for example, `--verify` fails with `corruptNorReadback`, or a comparison with one corrupted bit mismatches). Also assert that the injection actually took effect (for example `result.readCorrupted`).
+5. When a test fails, before deciding the product is wrong, compare the virtual device against upstream and the specification. The 20K `--verify` failure was an error in how the virtual device packed MPSSE data.
+6. Pass large results (such as NOR contents) through files, not stderr. The BSCAN path is heavy, so run tests serially with `--test-concurrency=1` and look at both individual and total times.
+7. State explicitly that times measured on the virtual device are not real-hardware values.
 
-## 確認
+## Verification
 
 ```sh
 WASM_BUILD_ROOT=build node --test --test-concurrency=1 tests/sim/*.test.mjs
@@ -36,4 +36,4 @@ node --test tests/sim/mpsse-packing.test.mjs
 npx playwright test
 ```
 
-仮想 USB は `tests/e2e/` の Playwright からも使います。仮想デバイスを変えたら E2E も流します。
+Virtual USB is also used from Playwright in `tests/e2e/`. After changing the virtual device, run E2E too.

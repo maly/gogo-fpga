@@ -20,6 +20,18 @@ import { initializeWorkspaceUI } from "./lib/workspace-ui.mjs";
 import { initializeOpenRouterUI } from "./lib/openrouter-ui.mjs";
 import { initializePublicationInfo } from "./lib/publication-info.mjs";
 import { createProposalEditor, initializeAiChatUI } from "./lib/ai-chat-ui.bundle.mjs";
+import { applyTranslations, getLanguage, loadDictionaries, setLanguage, t } from "./lib/i18n.mjs";
+import { initializePaneResizers } from "./lib/pane-resizer.mjs";
+
+await loadDictionaries();
+applyTranslations();
+const languageSelect = document.querySelector("#ui-language");
+languageSelect.value = getLanguage();
+languageSelect.addEventListener("change", () => {
+  setLanguage(languageSelect.value);
+  location.reload();
+});
+initializePaneResizers(document.querySelector(".ide-layout"));
 
 const form = document.querySelector("#program-form");
 void initializePublicationInfo(document.querySelector("#publication-version"));
@@ -90,26 +102,26 @@ function renderWorkflow() {
   const synthesis = document.querySelector("#synthesis-button");
   const writing = ["built", "writing", "written", "write_failed"].includes(view.state) && !view.stale;
   synthesis.classList.toggle("secondary", writing);
-  synthesis.textContent = writing ? "合成し直す" : view.primary;
+  synthesis.textContent = writing ? t("workflow.rebuildAction") : view.primary;
   programButton.classList.toggle("secondary", !writing);
   programButton.classList.toggle("workflow-primary-write", writing);
   workspace.syncPrimary(writing);
   workspace.updateWelcome(view);
   if (view.stage !== null) document.querySelector("#synthesis-stage").textContent = view.stage;
-  document.querySelector("#build-summary-freshness").textContent = view.stale ? "前回の結果です（古い）。合成し直してください。" : "";
+  document.querySelector("#build-summary-freshness").textContent = view.stale ? t("app.staleResult") : "";
   if (view.state === "writing") {
-    programButton.textContent = "書き込み中";
+    programButton.textContent = t("workflow.writing");
     synthesis.disabled = true;
     programButton.disabled = true;
   }
   document.querySelector("#workflow-guidance").textContent = view.stale
-    ? "編集により成果物が古くなりました。書き込む前に合成し直してください。"
-    : writing ? "必要に応じて検証し、ボードを接続して書き込んでください。"
-    : "HDLを編集して、合成・配置配線を実行してください。";
+    ? t("app.staleGuidance")
+    : writing ? t("app.writeGuidance")
+    : t("workflow.guidance");
   if (!view.stale && selectedFsSource() && fileIdcodeReady &&
       !fsIdcodeMatchesBoard(selectedFileIdcode, getBoard(boardSelect.value))) {
     document.querySelector("#workflow-guidance").textContent =
-      "選択したファイルのIDCODEをボードと照合できません。対応するファイルかボードを選んでください。";
+      t("app.idcodeUnverified");
   }
 }
 
@@ -275,14 +287,14 @@ function updateForm() {
       options,
     }));
   } catch {
-    commandPreview.textContent = "設定を確認してください。";
+    commandPreview.textContent = t("app.checkSettings");
   }
 
   programButton.textContent = options.operation === "dump"
-    ? "読み出す"
+    ? t("app.read")
     : options.operation === "erase"
-      ? "消去する"
-      : "書き込む";
+      ? t("common.confirmErase")
+      : t("action.program");
   programButton.disabled =
     !supportAvailable ||
     synthesisBuildRunning ||
@@ -322,10 +334,13 @@ function confirmIdcodeMismatch(board, fileIdcode) {
   const rawValue =
     fileIdcode === maskedFileIdcode
       ? ""
-      : `（生の値 ${formatIdcode(fileIdcode)}）`;
-  idcodeWarning.textContent =
-    `${board.label} の IDCODE ${formatIdcode(boardIdcode)} と、` +
-    `ファイルの IDCODE ${formatIdcode(maskedFileIdcode)}${rawValue}は一致しません。`;
+      : t("app.rawIdcode", { value: formatIdcode(fileIdcode) });
+  idcodeWarning.textContent = t("app.idcodeMismatch", {
+    board: board.label,
+    boardIdcode: formatIdcode(boardIdcode),
+    fileIdcode: formatIdcode(maskedFileIdcode),
+    raw: rawValue,
+  });
   idcodeDialog.returnValue = "cancel";
   return new Promise((resolve) => {
     const controller = new AbortController();
@@ -362,8 +377,7 @@ function confirmIdcodeMismatch(board, fileIdcode) {
 }
 
 function confirmErase(board) {
-  eraseWarning.textContent =
-    `${board.label} を消去します。フラッシュの内容がすべて消えます。`;
+  eraseWarning.textContent = t("app.eraseWarning", { board: board.label });
   eraseDialog.returnValue = "cancel";
   return new Promise((resolve) => {
     const controller = new AbortController();
@@ -434,10 +448,10 @@ function showRunPanel(operation) {
   terminalState = { text: "" };
   runPanel.hidden = false;
   runHeading.textContent = operation === "dump"
-    ? "読み出し結果"
+    ? t("app.readResult")
     : operation === "erase"
-      ? "消去結果"
-      : "書き込み結果";
+      ? t("app.eraseResult")
+      : t("app.writeResult");
   programLog.textContent = "";
   progressBar.value = 0;
   downloadResult.hidden = true;
@@ -491,7 +505,7 @@ function finishRun(
       ? dump.bytes
       : new Uint8Array(dump?.bytes ?? []);
     if (!dump || bytes.length !== context.dumpSize) {
-      result = { ok: false, reason: "読み出したデータの長さが一致しません。" };
+      result = { ok: false, reason: t("app.dumpLengthMismatch") };
     } else {
       const blob = new Blob([bytes], { type: "application/octet-stream" });
       downloadUrl = URL.createObjectURL(blob);
@@ -503,7 +517,7 @@ function finishRun(
     }
   }
 
-  setResult(result.ok ? "成功" : `失敗：${result.reason}`, result.ok);
+  setResult(result.ok ? t("result.success") : t("app.failure", { reason: result.reason }), result.ok);
   if (result.ok) progressBar.value = 100;
   updateForm();
 }
@@ -531,13 +545,13 @@ async function startRun(board, options, file, fileIdcode) {
   const deviceResult = await deviceResultPromise;
   if (options.operation === "write" && (revision !== workflow.revision ||
       sourceVersion !== fileReadVersion || workflow.stale || workflow.state !== "writing")) {
-    throw new Error("設計またはファイルが変更されたため書き込みを中止しました。");
+    throw new Error(t("app.writeCancelled"));
   }
   if (deviceResult.error) {
     showRunPanel(options.operation);
     const message = deviceResult.error.name === "NotFoundError"
-      ? "失敗：デバイスなし"
-      : `失敗：デバイス選択エラー（${deviceResult.error}）`;
+      ? t("app.failureNoDevice")
+      : t("app.deviceSelectError", { error: deviceResult.error });
     setResult(message);
     return;
   }
@@ -572,10 +586,10 @@ async function startRun(board, options, file, fileIdcode) {
   const offset = parseBytes(options.offset) ?? 0;
   showRunPanel(options.operation);
   resultStatus.textContent = options.operation === "dump"
-    ? "読み出し中です。"
+    ? t("app.reading")
     : options.operation === "erase"
-      ? "消去中です。"
-      : "書き込み中です。";
+      ? t("app.erasing")
+      : t("app.writing");
 
   const worker = new Worker(new URL("./worker.js", import.meta.url), {
     type: "module",
@@ -657,7 +671,7 @@ form.addEventListener("submit", async (event) => {
   const file = selectedFsSource();
   const errors = board
     ? validateOptions(board.id, options, { fileSizes: fileSizes() })
-    : ["ボードを選択してください。"];
+    : [t("app.selectBoard")];
   if (errors.length > 0 || !board) {
     updateForm();
     return;
@@ -684,7 +698,7 @@ form.addEventListener("submit", async (event) => {
       log: String(error),
       operation: options.operation,
     });
-    setResult(`失敗：${result.reason}`);
+    setResult(t("app.failure", { reason: result.reason }));
   } finally {
     updateForm();
   }

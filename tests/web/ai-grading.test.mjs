@@ -4,6 +4,9 @@ import { defaultRubric, validateRubric, loadRubric, scoreRubric, gradeCommentSch
 import { AI_SKILLS, buildSystemPrompt } from "../../web/lib/ai-skills.mjs";
 import { createChatPreview } from "../../web/lib/openrouter-chat.mjs";
 import { parseAiAnswer } from "../../web/lib/ai-structured.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const machine = (outcome, state = "current") => ({ outcome, state, reason: "検査の結果" });
 const comments = [{ id: "design", comment: "入力の前提を説明してください。" }];

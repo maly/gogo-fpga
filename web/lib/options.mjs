@@ -1,4 +1,5 @@
 import { getBoard } from "./boards.mjs";
+import { t } from "./i18n.mjs";
 
 const FREQUENCIES = new Set([
   "default",
@@ -58,10 +59,9 @@ export function getApplicability(boardId, options) {
   const canDump = hasExternalFlash;
   const canErase = board?.id === "tangnano20k";
 
-  const noExternalFlash = "外付けフラッシュが実装されていません。";
-  const noInternalFlash = "Tang Nano 20K に内蔵フラッシュはありません。";
-  const unsupportedErase =
-    "openFPGALoader v1.2.0 は Tang Nano 20K 以外の一括消去に対応していません。";
+  const noExternalFlash = t("options.noExternalFlash");
+  const noInternalFlash = t("options.noInternalFlash20k");
+  const unsupportedErase = t("options.unsupportedErase");
 
   return {
     operation: {
@@ -84,32 +84,32 @@ export function getApplicability(boardId, options) {
       isExternalWrite,
       isExternalWrite
         ? ""
-        : "SRAM と内蔵フラッシュの書き込みは検証に対応していません。",
+        : t("options.verifyUnsupported"),
     ),
     offset: option(
       isExternalWrite || (operation === "dump" && canDump),
-      "外付けフラッシュへの書き込みと読み出しで指定できます。",
+      t("options.offsetHint"),
     ),
     unprotectFlash: option(
       isExternalWrite,
       operation === "erase"
-        ? "upstream の全消去処理では --unprotect-flash が使われません。"
-        : "外付けフラッシュへの書き込みでのみ使用できます。",
+        ? t("options.unprotectErase")
+        : t("options.unprotectOnlyExternal"),
     ),
     frequency: option(true),
-    reset: option(isWrite, "リセットは書き込み操作でのみ指定できます。"),
+    reset: option(isWrite, t("options.resetOnlyWrite")),
     verbosity: option(true),
     mcufw: option(
       isInternalWrite && board?.id === "tangnano4k",
-      "4K の内蔵フラッシュ書き込みでのみ使用できます。",
+      t("options.mcufwOnly4k"),
     ),
     userFlash: option(
       isInternalWrite && board?.id === "tangnano9k",
-      "9K の内蔵フラッシュ書き込みでのみ使用できます。",
+      t("options.userFlashOnly9k"),
     ),
     protectFlash: option(
       false,
-      "openFPGALoader v1.2.0 は対象の Gowin ボードで対応していません。",
+      t("options.protectUnsupported"),
     ),
     dumpSize: option(operation === "dump" && canDump),
   };
@@ -119,16 +119,16 @@ export function validateOptions(boardId, options, { fileSizes } = {}) {
   const errors = [];
   const board = getBoard(boardId);
   if (!board) {
-    return [`未対応のボードです: ${boardId}`];
+    return [t("options.unsupportedBoard", { board: boardId })];
   }
   if (!options || typeof options !== "object") {
-    return ["設定を読み取れません。"];
+    return [t("options.unreadable")];
   }
 
   const applicability = getApplicability(boardId, options);
   const operation = options.operation;
   if (!["write", "dump", "erase"].includes(operation)) {
-    errors.push("操作を選択してください。");
+    errors.push(t("options.selectOperation"));
     return errors;
   }
   if (!applicability.operation[operation].enabled) {
@@ -137,47 +137,47 @@ export function validateOptions(boardId, options, { fileSizes } = {}) {
 
   if (operation === "write") {
     if (!["sram", "flash"].includes(options.target)) {
-      errors.push("書き込み先を選択してください。");
+      errors.push(t("options.selectTarget"));
     } else if (options.target === "flash") {
       if (!["internal", "external"].includes(options.flashType)) {
-        errors.push("フラッシュの種類を選択してください。");
+        errors.push(t("options.selectFlashType"));
       } else if (
         options.flashType === "internal" &&
         !applicability.internalFlash.enabled
       ) {
-        errors.push(applicability.internalFlash.reason || "内蔵フラッシュは使えません。");
+        errors.push(applicability.internalFlash.reason || t("options.internalUnavailable"));
       } else if (
         options.flashType === "external" &&
         !applicability.externalFlash.enabled
       ) {
-        errors.push(applicability.externalFlash.reason || "外付けフラッシュは使えません。");
+        errors.push(applicability.externalFlash.reason || t("options.externalUnavailable"));
       }
     } else if (options.flashType === "external") {
-      errors.push("SRAM 書き込みでは外付けフラッシュを選べません。");
+      errors.push(t("options.noExternalForSram"));
     }
   } else if (options.flashType !== "external") {
-    errors.push("読み出しと全消去には外付けフラッシュを指定してください。");
+    errors.push(t("options.externalRequired"));
   }
 
   if (options.verify !== "default" && typeof options.verify !== "boolean") {
-    errors.push("検証の設定が不正です。");
+    errors.push(t("options.invalidVerify"));
   } else if (options.verify !== "default" && !applicability.verify.enabled) {
     errors.push(applicability.verify.reason);
   }
 
   const offset = parseByteValue(options.offset);
   if (offset === null || offset > 0xffffffff) {
-    errors.push("オフセットは 0 以上の整数で指定してください。");
+    errors.push(t("options.invalidOffset"));
   } else {
     const offsetApplies = applicability.offset.enabled;
     if (!offsetApplies && offset !== 0) {
-      errors.push("この操作ではオフセットを指定できません。");
+      errors.push(t("options.offsetNotAllowed"));
     } else if (
       offsetApplies &&
       (offset > board.flashBytes ||
         (operation === "write" && options.target === "flash" && offset >= board.flashBytes))
     ) {
-      errors.push("オフセットがフラッシュ容量を超えています。");
+      errors.push(t("options.offsetTooLarge"));
     }
   }
 
@@ -185,13 +185,13 @@ export function validateOptions(boardId, options, { fileSizes } = {}) {
     errors.push(applicability.unprotectFlash.reason);
   }
   if (!FREQUENCIES.has(options.frequency)) {
-    errors.push("JTAG 周波数の設定が不正です。");
+    errors.push(t("options.invalidFrequency"));
   }
   if (options.reset && !applicability.reset.enabled) {
     errors.push(applicability.reset.reason);
   }
   if (!VERBOSITY.has(options.verbosity)) {
-    errors.push("ログの設定が不正です。");
+    errors.push(t("options.invalidVerbosity"));
   }
   if (options.mcufw && !applicability.mcufw.enabled) {
     errors.push(applicability.mcufw.reason);
@@ -205,16 +205,16 @@ export function validateOptions(boardId, options, { fileSizes } = {}) {
 
   let dumpSize;
   if (!["all", "custom"].includes(options.dumpSize)) {
-    errors.push("読み出しサイズの設定が不正です。");
+    errors.push(t("options.invalidDumpSize"));
   } else if (operation === "dump") {
     dumpSize = options.dumpSize === "all"
       ? board.flashBytes
       : parseByteValue(options.dumpSizeBytes);
     if (!Number.isSafeInteger(dumpSize) || dumpSize <= 0 || dumpSize > 0xffffffff) {
-      errors.push("読み出すサイズは 1 以上の整数で指定してください。");
+      errors.push(t("options.invalidDumpBytes"));
     }
   } else if (options.dumpSize !== "all") {
-    errors.push("読み出しサイズはフラッシュの読み出しでのみ指定できます。");
+    errors.push(t("options.dumpSizeOnlyDump"));
   }
 
   if (fileSizes !== undefined) {
@@ -222,17 +222,17 @@ export function validateOptions(boardId, options, { fileSizes } = {}) {
       operation === "write" &&
       (!Number.isSafeInteger(fileSizes.fs) || fileSizes.fs <= 0)
     ) {
-      errors.push("ビットストリームを選択してください。");
+      errors.push(t("options.selectBitstream"));
     }
     if (options.mcufw && (
       !Number.isSafeInteger(fileSizes.mcufw) || fileSizes.mcufw <= 0
     )) {
-      errors.push("MCU ファームウェアを選択してください。");
+      errors.push(t("options.selectMcufw"));
     }
     if (options.userFlash && (
       !Number.isSafeInteger(fileSizes.userFlash) || fileSizes.userFlash <= 0
     )) {
-      errors.push("ユーザー フラッシュのファイルを選択してください。");
+      errors.push(t("options.selectUserFlash"));
     }
   }
 
@@ -248,7 +248,7 @@ export function validateOptions(boardId, options, { fileSizes } = {}) {
       length = fileSizes?.fs;
     }
     if (Number.isSafeInteger(length) && offset + length > board.flashBytes) {
-      errors.push("オフセットとデータの合計がフラッシュ容量を超えています。");
+      errors.push(t("options.offsetDataTooLarge"));
     }
   }
 

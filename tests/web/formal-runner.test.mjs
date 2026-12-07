@@ -3,6 +3,9 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { createFormalRunner } from "../../web/lib/formal-runner.mjs";
 import { packWorkspaceDelta } from "../../web/lib/formal-workspace.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

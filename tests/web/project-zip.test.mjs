@@ -7,6 +7,9 @@ import {
   exportProjectZip,
   importProjectZip,
 } from "../../web/lib/project-zip.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const MAX_UNCOMPRESSED_BYTES = 16 * 1024 * 1024;
 
