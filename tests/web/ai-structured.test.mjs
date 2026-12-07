@@ -4,6 +4,9 @@ import { answerSchema, parseAiAnswer, parseStructuredAnswer } from "../../web/li
 import { PROPOSAL_LIMITS } from "../../web/lib/ai-proposals.mjs";
 import { createChatPreview } from "../../web/lib/openrouter-chat.mjs";
 import { buildSystemPrompt } from "../../web/lib/ai-skills.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const options = { model: "example/model", prompt: "提案してください", skill: "change", origin: "https://example.test" };
 const models = [{ id: options.model, supported_parameters: ["structured_outputs"] }];

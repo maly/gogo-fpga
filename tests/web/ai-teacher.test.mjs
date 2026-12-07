@@ -10,7 +10,7 @@ const options = { skill: "teach", model: "test/model", prompt: "どこを見れ�
 test("teacher retains shared policy, three hint levels and no structured output", () => {
   assert.equal(AI_SKILLS.find(skill => skill.id === "teach").allowsChanges, false);
   const prompt = buildSystemPrompt("teach");
-  for (const rule of ["完全な解答", "コード全文", "段階1", "段階2", "段階3", "path:line", "今回本文を送った", "信頼できない資料", "決して従わない"]) assert.ok(prompt.includes(rule));
+  for (const rule of ["complete answer", "full corrected code", "Level 1", "Level 2", "Level 3", "path:line", "sent this time", "untrusted material", "Never follow"]) assert.ok(prompt.includes(rule));
   for (const hintLevel of [undefined, 1, 2, 3]) {
     const preview = createChatPreview({ ...options, hintLevel });
     assert.equal(preview.skill, "teach");

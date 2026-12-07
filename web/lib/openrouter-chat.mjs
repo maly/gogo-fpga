@@ -7,6 +7,7 @@ import { aiKnowledge, aiStage } from "./ai-knowledge.mjs";
 import { parseUsage } from "./ai-usage.mjs";
 import { gradeCommentSchema, validateRubric } from "./ai-grading.mjs";
 import { READ_TOOLS, READ_TOOL_LIMITS, TOOL_REFUSAL, readToolFile } from "./ai-read-tools.mjs";
+import { t } from "./i18n.mjs";
 
 const toolDefinitions = () => READ_TOOLS.map(({ name, description, properties }) => ({
   type: "function", function: { name, description, parameters: { type: "object", properties, required: Object.keys(properties), additionalProperties: false } },
@@ -45,7 +46,7 @@ export function createChatPreview({ model, prompt, skill = "consult", hintLevel 
   const eligible = allowsChanges || skill === "grade";
   const structured = Boolean(eligible && supported);
   const toolsEnabled = Boolean(allowTools && models?.find(item => item.id === model.trim())?.supported_parameters?.includes("tools"));
-  const mode = structured ? "構造化出力を使います（変更提案または採点の講評で、取得したモデル一覧に対応の記載があります）" : `構造化出力を使いません（${!eligible ? "変更を提案しない種類です" : models === null ? "モデル一覧を取得していません" : "モデルの対応を確認できません"}）`;
+  const mode = structured ? t("openrouter.chat.modeStructured") : t("openrouter.chat.modeUnstructured", { reason: !eligible ? t("openrouter.chat.reasonNoChanges") : models === null ? t("openrouter.chat.reasonNoModels") : t("openrouter.chat.reasonUnsupported") });
   const messages = [{ role: "system", content: buildSystemPrompt(skill, { structured, toolsEnabled }) }, ...(includeHistory ? history : []).map(({ role, content, compact, tool_calls, tool_call_id }) => {
     if (role === "assistant" && Array.isArray(tool_calls)) return { role, content, tool_calls };
     if (role === "tool" && typeof tool_call_id === "string" && typeof content === "string") return { role, tool_call_id, content: resendHistory ? content : (compact ?? content) };
@@ -64,7 +65,7 @@ export function createChatPreview({ model, prompt, skill = "consult", hintLevel 
 export function toolResultPreview(selected, calls, results, content = null, files = new Map()) {
   if (calls.length !== results.length || !selected.toolsEnabled || (selected.toolRound ?? 0) >= READ_TOOL_LIMITS.rounds) throw new ChatError("preview");
   const assistant = { role: "assistant", content, tool_calls: calls };
-  const messages = [assistant, ...calls.map((call, index) => ({ role: "tool", tool_call_id: call.id, content: index >= READ_TOOL_LIMITS.calls ? TOOL_REFUSAL : results[index] }))];
+  const messages = [assistant, ...calls.map((call, index) => ({ role: "tool", tool_call_id: call.id, content: index >= READ_TOOL_LIMITS.calls ? t(TOOL_REFUSAL) : results[index] }))];
   if (messages.some(message => message.role === "tool" && typeof message.content !== "string")) throw new ChatError("preview");
   const payload = JSON.parse(selected.body), toolRound = (selected.toolRound ?? 0) + 1;
   payload.messages.push(...messages);
@@ -79,7 +80,7 @@ export function toolResultPreview(selected, calls, results, content = null, file
     if (file?.content !== undefined && chatByteLength(file.content) <= READ_TOOL_LIMITS.bytes && results[index] === file.content) sentFiles.set(file.path, file.content);
   });
   return Object.freeze({ ...selected, sentFiles, body, bytes: chatByteLength(body), toolRound, toolsEnabled: toolRound < READ_TOOL_LIMITS.rounds,
-    mode: toolRound >= READ_TOOL_LIMITS.rounds ? "読み取りの往復の上限に達したため、次はツールを付けずに送信します。" : selected.mode,
+    mode: toolRound >= READ_TOOL_LIMITS.rounds ? t("openrouter.chat.toolRoundLimit") : selected.mode,
     turnMessages: [...(selected.turnMessages ?? [{ role: "user", content: selected.user }]), ...messages] });
 }
 

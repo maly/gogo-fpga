@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseUsage, formatUsage } from "../../web/lib/ai-usage.mjs";
 import { createSseParser, createChatPreview, sendChatPreview } from "../../web/lib/openrouter-chat.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const usage = { prompt_tokens: 120, completion_tokens: 30, cost: 0.00042,
   prompt_tokens_details: { cached_tokens: 40 }, completion_tokens_details: { reasoning_tokens: 10 } };
@@ -27,6 +30,9 @@ test("usage ignores malformed values, keeps zero and omits missing parts", () =>
   assert.equal(formatUsage(parseUsage({ prompt_tokens_details: { cached_tokens: 1 }, completion_tokens_details: { reasoning_tokens: 2 } })), "キャッシュ 1 トークン・推論 2 トークン");
   assert.equal(formatUsage(null), "使用量は返されませんでした");
   assert.equal(createSseParser().usage, null);
+  useLanguage("en");
+  assert.equal(formatUsage(parseUsage({ prompt_tokens: 1, completion_tokens: 2 })), "Input 1 tokens · Output 2 tokens");
+  useLanguage("ja");
 });
 
 test("transport reports usage only on successful completion and preserves exact preview bytes", async () => {

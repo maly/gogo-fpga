@@ -1,3 +1,5 @@
+import { t } from "./i18n.mjs";
+
 export const MODELS_URL = "https://openrouter.ai/api/v1/models";
 export const MAX_MODELS_BYTES = 3 * 1024 * 1024;
 const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -24,10 +26,10 @@ export function parseModels(value) {
 }
 
 export function formatModelPrice(value) {
-  if (typeof value !== "string" || !/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)) return "不明";
+  if (typeof value !== "string" || !/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)) return t("openrouter.model.unknown");
   const number = Number(value), perMillion = number * 1000000;
-  if (!Number.isFinite(perMillion) || (number === 0 && /[1-9]/.test(value.split(/[eE]/)[0]))) return "不明";
-  return number === 0 ? "無料" : `$${Number(perMillion.toPrecision(15))}`;
+  if (!Number.isFinite(perMillion) || (number === 0 && /[1-9]/.test(value.split(/[eE]/)[0]))) return t("openrouter.model.unknown");
+  return number === 0 ? t("openrouter.model.free") : `$${Number(perMillion.toPrecision(15))}`;
 }
 
 export function estimatePreviewTokens(body) {

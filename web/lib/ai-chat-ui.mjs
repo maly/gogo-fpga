@@ -9,101 +9,104 @@ import { parseAiAnswer } from "./ai-structured.mjs";
 import { parseAiReferences } from "./ai-references.mjs";
 import { loadRubric, scoreRubric } from "./ai-grading.mjs";
 import { fetchModels, formatModelPrice, estimatePreviewTokens } from "./openrouter-models.mjs";
+import { t } from "./i18n.mjs";
 export { createProposalEditor } from "./ai-proposals.mjs";
 export { selectableFiles } from "./openrouter-chat.mjs";
 
-const ERRORS = {
-  empty: "相談文とモデルを入力してください。",
-  size: "送受信する内容が大きすぎます。資料や会話を減らしてください。",
-  preview: "内容が変わりました。送信内容を確認し直してください。",
-  unauthorized: "接続情報を確認できません。OpenRouter に接続し直してください。",
-  credit: "OpenRouter の残高が不足しています。残高を確認してください。",
-  rate: "送信回数の上限に達しました。しばらくしてから確認し直してください。",
-  server: "OpenRouter でエラーが発生しました。しばらくしてから確認し直してください。",
-  stopped: "受信を停止しました。途中の応答からは変更を提案しません。",
-  incomplete: "応答が途中で終了しました。途中の内容は適用できません。",
-  truncated: "モデルの出力上限に達しました。途中の内容は適用できません。",
-  refusal: "モデルが回答を拒否しました。変更は適用できません。",
-  busy: "合成・検証・書き込み・保存の処理中は変更を適用できません。",
-  changed: "送信後にファイルが変わりました。現在の内容で相談し直してください。",
-  invalid: "安全に適用できない提案です。パスと内容を確認してください。",
-  rubric: "rubric.json の形式を確認してください。採点の講評は送信できません。",
+const ERROR_KEYS = {
+  empty: "ai.chat.error.empty",
+  size: "ai.chat.error.size",
+  preview: "ai.chat.error.preview",
+  unauthorized: "ai.chat.error.unauthorized",
+  credit: "ai.chat.error.credit",
+  rate: "ai.chat.error.rate",
+  server: "ai.chat.error.server",
+  stopped: "ai.chat.error.stopped",
+  incomplete: "ai.chat.error.incomplete",
+  truncated: "ai.chat.error.truncated",
+  refusal: "ai.chat.error.refusal",
+  busy: "ai.chat.error.busy",
+  changed: "ai.chat.error.changed",
+  invalid: "ai.chat.error.invalid",
+  rubric: "ai.chat.error.rubric",
 };
-const errorText = (error) => ERRORS[error?.code] ?? "処理を完了できません。通信と保存先を確認し、送信内容を確認し直してください。";
-const STAGE_NAMES = { edit: "設計", diagnostics: "エラーの確認", synthesis: "合成", placement: "配置配線", review: "レビュー",
-  simulation: "シミュレーション", formal: "形式検証", verification: "検証" };
+const errorText = (error) => ERROR_KEYS[error?.code] ? t(ERROR_KEYS[error.code]) : t("ai.chat.error.generic");
+const STAGE_KEYS = { edit: "ai.chat.stage.edit", diagnostics: "ai.chat.stage.diagnostics", synthesis: "ai.chat.stage.synthesis",
+  placement: "ai.chat.stage.placement", review: "ai.chat.stage.review", simulation: "ai.chat.stage.simulation",
+  formal: "ai.chat.stage.formal", verification: "ai.chat.stage.verification" };
+const stageName = (stage) => STAGE_KEYS[stage] && t(STAGE_KEYS[stage]);
 
 export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPanel }) {
   const root = document.createElement("section");
   root.id = "ai-chat";
-  root.innerHTML = `<h3>AI に相談する</h3>
-    <p id="ai-chat-intro">送信先は openrouter.ai だけです。利用料は OpenRouter の残高から支払います。確認後に「送信する」を押すまで、相談や資料は送信しません。</p>
+  root.innerHTML = `<h3>${t("ai.chat.heading")}</h3>
+    <p id="ai-chat-intro">${t("ai.chat.intro")}</p>
     <p id="ai-chat-status" role="status" aria-live="polite"></p>
     <p id="ai-chat-error" role="alert" hidden></p>
-    <section id="ai-grading"><h4>この端末での採点</h4>
-      <p>点数は最新のシミュレーション・形式検証の結果だけで計算します。AI には自動で送信しません。</p>
+    <section id="ai-grading"><h4>${t("ai.chat.gradingHeading")}</h4>
+      <p>${t("ai.chat.gradingIntro")}</p>
       <p id="ai-grading-source"></p><p id="ai-grading-error" role="alert" hidden></p>
       <p id="ai-grading-total"></p><div id="ai-grading-criteria"></div>
       <p id="ai-grade-note" role="status" hidden></p>
     </section>
-    <fieldset id="ai-compose"><legend>相談文と資料</legend>
-      <label for="ai-model">モデル</label><input id="ai-model" type="text" value="openrouter/auto" maxlength="200" autocomplete="off" list="ai-model-options">
+    <fieldset id="ai-compose"><legend>${t("ai.chat.composeLegend")}</legend>
+      <label for="ai-model">${t("ai.chat.modelLabel")}</label><input id="ai-model" type="text" value="openrouter/auto" maxlength="200" autocomplete="off" list="ai-model-options">
       <datalist id="ai-model-options"></datalist>
-      <button id="ai-models-fetch" type="button" class="secondary">モデル一覧を取得</button>
-      <details id="ai-context-picker"><summary>送る内容を選ぶ</summary>
-        <p>ボード、言語、工程と IDE の公開知識が入ります。ほかの資料は選んだものだけを送ります。</p>
-        <label class="ai-context-option"><input id="ai-include-file-list" type="checkbox">ファイル一覧（パスと容量）</label>
-        <label class="ai-context-option"><input id="ai-include-settings" type="checkbox">プロジェクト名とツールの設定</label>
-        <fieldset><legend>プロジェクトのファイル</legend><div id="ai-context-files"></div></fieldset>
-        <fieldset><legend>直前のビルドログ</legend><div id="ai-context-logs"></div></fieldset>
-        <fieldset><legend>問題</legend><div id="ai-context-problems"></div></fieldset>
+      <button id="ai-models-fetch" type="button" class="secondary">${t("ai.chat.fetchModels")}</button>
+      <details id="ai-context-picker"><summary>${t("ai.chat.contextSummary")}</summary>
+        <p>${t("ai.chat.contextIntro")}</p>
+        <label class="ai-context-option"><input id="ai-include-file-list" type="checkbox">${t("ai.chat.includeFileList")}</label>
+        <label class="ai-context-option"><input id="ai-include-settings" type="checkbox">${t("ai.chat.includeSettings")}</label>
+        <fieldset><legend>${t("ai.chat.projectFiles")}</legend><div id="ai-context-files"></div></fieldset>
+        <fieldset><legend>${t("ai.chat.recentLogs")}</legend><div id="ai-context-logs"></div></fieldset>
+        <fieldset><legend>${t("ai.chat.problems")}</legend><div id="ai-context-problems"></div></fieldset>
       </details><p id="ai-context-selection"></p>
-      <label for="ai-skill">相談の種類</label><select id="ai-skill"></select>
-      <div id="ai-hint-option" hidden><label for="ai-hint-level">ヒントの段階</label><select id="ai-hint-level">
-        <option value="1">1: 見る場所・概念</option><option value="2">2: 具体的な方向</option><option value="3">3: 答えに近い説明（完全なコードなし）</option>
+      <label for="ai-skill">${t("ai.chat.skillLabel")}</label><select id="ai-skill"></select>
+      <div id="ai-hint-option" hidden><label for="ai-hint-level">${t("ai.chat.hintLevel")}</label><select id="ai-hint-level">
+        <option value="1">${t("ai.chat.hint1")}</option><option value="2">${t("ai.chat.hint2")}</option><option value="3">${t("ai.chat.hint3")}</option>
       </select></div>
-      <label for="ai-prompt">相談文</label><textarea id="ai-prompt" rows="4" placeholder="エラーや設計について相談してください"></textarea>
-      <label id="ai-include-history-option" hidden><input id="ai-include-history" type="checkbox">以前の会話を添える（以前の回答に含まれる引用も送信）</label>
-      <label id="ai-resend-history-option" hidden><input id="ai-resend-history" type="checkbox">以前の添付本文も送り直す</label>
-      <label><input id="ai-allow-tools" type="checkbox">AI がファイルの読み取りを求めることを許可する（1件ずつ確認）</label>
+      <label for="ai-prompt">${t("ai.chat.promptLabel")}</label><textarea id="ai-prompt" rows="4" placeholder="${t("ai.chat.promptPlaceholder")}"></textarea>
+      <label id="ai-include-history-option" hidden><input id="ai-include-history" type="checkbox">${t("ai.chat.includeHistory")}</label>
+      <label id="ai-resend-history-option" hidden><input id="ai-resend-history" type="checkbox">${t("ai.chat.resendHistory")}</label>
+      <label><input id="ai-allow-tools" type="checkbox">${t("ai.chat.allowTools")}</label>
       <p id="ai-tools-availability"></p>
-      <button id="ai-preview-button" type="button">送信内容を確認</button>
+      <button id="ai-preview-button" type="button">${t("ai.chat.preview")}</button>
     </fieldset>
     <p id="ai-models-status" role="status"></p>
     <p id="ai-model-details" hidden></p>
-    <section id="ai-preview" hidden><h4>送信内容の確認</h4>
+    <section id="ai-preview" hidden><h4>${t("ai.chat.previewHeading")}</h4>
       <p id="ai-output-mode"></p>
       <p id="ai-preview-context"></p>
-      <p id="ai-token-estimate"></p><p id="ai-context-warning" role="status" hidden>推定トークン数がコンテキスト長を超えています。資料や会話を減らしてください。</p>
+      <p id="ai-token-estimate"></p><p id="ai-context-warning" role="status" hidden>${t("ai.chat.contextWarning")}</p>
       <p id="ai-preview-target"></p><pre id="ai-preview-headers" tabindex="0"></pre>
-      <p>Authorization には接続中の鍵を付けます（鍵は表示しません）。日本語のタイトルは UTF-8 のバイト列で送ります。</p>
-      <label for="ai-preview-body">実際に送る JSON 本文（編集不可）</label>
+      <p>${t("ai.chat.authNote")}</p>
+      <label for="ai-preview-body">${t("ai.chat.bodyLabel")}</label>
       <textarea id="ai-preview-body" readonly rows="12" spellcheck="false"></textarea>
-      <button id="ai-send" type="button">送信する</button>
-      <button id="ai-preview-cancel" type="button" class="secondary">内容を編集する</button>
+      <button id="ai-send" type="button">${t("ai.chat.send")}</button>
+      <button id="ai-preview-cancel" type="button" class="secondary">${t("ai.chat.editAgain")}</button>
     </section>
-    <button id="ai-stop" type="button" class="secondary" hidden>停止</button>
-    <section id="ai-tool-review" hidden><h4>ファイルの読み取り結果を確認</h4>
+    <button id="ai-stop" type="button" class="secondary" hidden>${t("ai.chat.stop")}</button>
+    <section id="ai-tool-review" hidden><h4>${t("ai.chat.toolReviewHeading")}</h4>
       <p id="ai-tool-note" role="status"></p><div id="ai-tool-cards"></div>
-      <button id="ai-tools-reconfirm" type="button" hidden>現在の内容で確認し直す</button>
+      <button id="ai-tools-reconfirm" type="button" hidden>${t("ai.chat.toolReconfirm")}</button>
     </section>
-    <section id="ai-answer" hidden><h4>AI の応答</h4><p id="ai-incomplete-response" role="status" hidden>応答が途中で終わった可能性があります。</p><pre id="ai-chat-response" role="log" aria-live="polite" tabindex="0"></pre><p id="ai-usage" role="status"></p></section>
-    <button id="ai-dismiss-annotations" type="button" class="secondary" hidden>行のヒント表示を消す</button>
-    <section id="ai-proposals" hidden><h4>変更提案の確認</h4>
-      <p>各ファイルの差分を確認して採否を選び、まとめて適用で確定します。選んだ変更は1回で保存します。</p>
+    <section id="ai-answer" hidden><h4>${t("ai.chat.answerHeading")}</h4><p id="ai-incomplete-response" role="status" hidden>${t("ai.chat.incompleteNote")}</p><pre id="ai-chat-response" role="log" aria-live="polite" tabindex="0"></pre><p id="ai-usage" role="status"></p></section>
+    <button id="ai-dismiss-annotations" type="button" class="secondary" hidden>${t("ai.chat.dismissAnnotations")}</button>
+    <section id="ai-proposals" hidden><h4>${t("ai.chat.proposalsHeading")}</h4>
+      <p>${t("ai.chat.proposalsIntro")}</p>
       <div id="ai-proposal-files"></div><p id="ai-apply-reason" role="status"></p>
-      <button id="ai-apply-selected" type="button">選んだ変更をまとめて適用</button>
+      <button id="ai-apply-selected" type="button">${t("ai.chat.applySelected")}</button>
     </section>
     <div id="ai-rejected-paths" role="status" hidden></div>
-    <button id="ai-undo" type="button" class="secondary" hidden>元に戻す</button>
-    <section id="ai-local-verify" hidden><h4>適用した変更を手元で確かめる</h4>
-      <p>検査はこの端末で実行します。AI には送信しません。</p>
-      <button id="ai-verify-build" type="button">合成</button>
-      <button id="ai-verify-simulation" type="button">シミュレーション</button>
-      <button id="ai-verify-formal" type="button">形式検証</button>
+    <button id="ai-undo" type="button" class="secondary" hidden>${t("ai.chat.undo")}</button>
+    <section id="ai-local-verify" hidden><h4>${t("ai.chat.localVerifyHeading")}</h4>
+      <p>${t("ai.chat.localVerifyIntro")}</p>
+      <button id="ai-verify-build" type="button">${t("ai.chat.verifyBuild")}</button>
+      <button id="ai-verify-simulation" type="button">${t("ai.chat.verifySimulation")}</button>
+      <button id="ai-verify-formal" type="button">${t("ai.chat.verifyFormal")}</button>
     </section>
-    <details id="ai-history"><summary>これまでの会話（このタブだけ）</summary><div id="ai-history-messages"></div></details>
-    <button id="ai-clear" type="button" class="secondary">会話を消す</button>`;
+    <details id="ai-history"><summary>${t("ai.chat.historySummary")}</summary><div id="ai-history-messages"></div></details>
+    <button id="ai-clear" type="button" class="secondary">${t("ai.chat.clear")}</button>`;
   panel.append(root);
   const q = (id) => root.querySelector(`#${id}`);
   for (const { id, label } of AI_SKILLS) {
@@ -126,7 +129,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     pendingTools.captured = captureToolWorkspace(current);
     const files = pendingTools.captured.files, textFiles = new Map(selectableFiles(files));
     pendingTools.results = pendingTools.calls.map(({ function: { name, arguments: args } }, index) =>
-      index >= READ_TOOL_LIMITS.calls ? TOOL_REFUSAL : readToolResult(name, args, files, textFiles));
+      index >= READ_TOOL_LIMITS.calls ? t(TOOL_REFUSAL) : readToolResult(name, args, files, textFiles));
     pendingTools.decisions = pendingTools.calls.map((call, index) => index >= READ_TOOL_LIMITS.calls || !isReadTool(call.function.name) ? pendingTools.results[index] : null);
     renderToolCards();
   }
@@ -136,22 +139,22 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     if (stale) pendingTools.decisions.fill(null);
     q("ai-tool-review").hidden = false;
     q("ai-tools-reconfirm").hidden = !stale;
-    q("ai-tool-note").textContent = stale ? "ファイルが変わりました。現在の内容で確認し直してください。" : `結果はまだ送信していません。${READ_TOOL_LIMITS.calls}件を超えた要求は自動で拒否します。`;
+    q("ai-tool-note").textContent = stale ? t("ai.chat.toolNoteStale") : t("ai.chat.toolNote", { calls: READ_TOOL_LIMITS.calls });
     q("ai-tool-cards").replaceChildren();
     pendingTools.calls.forEach((call, index) => {
       const card = document.createElement("article"), title = document.createElement("h5"), args = document.createElement("pre"), result = document.createElement("pre"), decision = document.createElement("p");
       card.className = "ai-tool-card";
       title.textContent = call.function.name; args.textContent = call.function.arguments;
-      result.textContent = stale ? "古い結果は送信できません。" : pendingTools.results[index];
-      decision.textContent = pendingTools.decisions[index] === null ? "未確認" : "確認済み（次の送信内容で再確認できます）";
+      result.textContent = stale ? t("ai.chat.toolResultStale") : pendingTools.results[index];
+      decision.textContent = pendingTools.decisions[index] === null ? t("ai.chat.toolUnreviewed") : t("ai.chat.toolReviewed");
       card.append(title, args, result, decision);
       if (index < READ_TOOL_LIMITS.calls && isReadTool(call.function.name)) {
-        for (const [label, accept] of [["この結果を返す", true], ["拒否する", false]]) {
+        for (const [label, accept] of [[t("ai.chat.toolAccept"), true], [t("ai.chat.toolReject"), false]]) {
           const button = document.createElement("button"); button.type = "button"; button.textContent = label;
           button.disabled = stale || busy();
           button.addEventListener("click", () => {
             if (!sameToolWorkspace(pendingTools.captured, workspace.getContext()) || busy()) { renderToolCards(); return; }
-            pendingTools.decisions[index] = accept ? pendingTools.results[index] : TOOL_REFUSAL;
+            pendingTools.decisions[index] = accept ? pendingTools.results[index] : t(TOOL_REFUSAL);
             renderToolCards(); previewToolResults();
           });
           card.append(button);
@@ -171,9 +174,14 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     q("ai-output-mode").textContent = preview.mode;
     const { facts, project, stage, files, logs, problems } = JSON.parse(preview.user);
     const historyCount = JSON.parse(preview.body).messages.length - 2 - (preview.turnMessages?.length ? preview.turnMessages.length - 1 : 0);
-    q("ai-preview-context").textContent = `基本情報: ${project?.board?.label ?? "ボードなし"} / ${project?.languages.join("、") || "言語なし"} / ${STAGE_NAMES[stage]}。公開知識 ${facts.length}件。ファイル ${files.length}件、ログ ${logs.length}件、問題 ${problems.length}件、以前の会話 ${historyCount}件。`;
+    q("ai-preview-context").textContent = t("ai.chat.previewContext", {
+      board: project?.board?.label ?? t("ai.chat.noBoard"),
+      languages: project?.languages.join(t("ai.chat.listSeparator")) || t("ai.chat.noLanguages"),
+      stage: stageName(stage), facts: facts.length, files: files.length, logs: logs.length,
+      problems: problems.length, history: historyCount,
+    });
     renderModelDetails();
-    q("ai-preview-target").textContent = `${preview.url} / ${preview.bytes} バイト`;
+    q("ai-preview-target").textContent = t("ai.chat.previewTarget", { url: preview.url, bytes: preview.bytes });
     q("ai-preview-headers").textContent = JSON.stringify({ ...preview.headers, "X-OpenRouter-Title": "午後のFPGA" }, null, 2);
     send("preview_requested", { context_valid: true }); controls(); q("ai-preview-body").focus();
     q("ai-preview-body").setSelectionRange(0, 0); q("ai-preview-body").scrollTop = 0;
@@ -191,15 +199,15 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     if (gradeComments?.key !== key) gradeComments = null;
     q("ai-grading-error").hidden = !grading.error;
     q("ai-grading-error").textContent = grading.error ?? "";
-    q("ai-grading-source").textContent = grading.error ? "" : grading.isDefault ? "rubric.json がないため、標準の基準を使います。" : "rubric.json の基準を使います。";
-    q("ai-grading-total").textContent = grading.error ? "" : `合計: ${grading.score.total} / ${grading.score.maximum} 点`;
+    q("ai-grading-source").textContent = grading.error ? "" : grading.isDefault ? t("ai.chat.gradingDefault") : t("ai.chat.gradingCustom");
+    q("ai-grading-total").textContent = grading.error ? "" : t("ai.chat.gradingTotal", { total: grading.score.total, maximum: grading.score.maximum });
     q("ai-grading-criteria").replaceChildren();
     q("ai-grade-note").hidden = !gradeComments?.error;
     q("ai-grade-note").textContent = gradeComments?.error ?? "";
     for (const criterion of grading.score?.criteria ?? []) {
       const card = document.createElement("article"), title = document.createElement("h5"), status = document.createElement("p"), reason = document.createElement("p");
       card.className = "ai-grade-criterion"; card.dataset.id = criterion.id;
-      title.textContent = criterion.title; status.textContent = `${criterion.status}: ${criterion.score} / ${criterion.points} 点`; reason.textContent = criterion.reason;
+      title.textContent = criterion.title; status.textContent = t("ai.chat.criterionScore", { status: criterion.status, score: criterion.score, points: criterion.points }); reason.textContent = criterion.reason;
       card.append(title, status, reason);
       const comment = gradeComments?.comments.find(item => item.id === criterion.id);
       if (comment) { const p = document.createElement("p"); p.className = "ai-grade-comment"; p.textContent = comment.comment; card.append(p); }
@@ -241,7 +249,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     renderGrading(current);
     const toolsAvailable = Boolean(models?.find(item => item.id === q("ai-model").value.trim())?.supported_parameters?.includes("tools"));
     q("ai-allow-tools").disabled = !toolsAvailable;
-    q("ai-tools-availability").textContent = toolsAvailable ? "読み取りは要求ごとの確認後、送信内容を確認して送信するまで外部に送りません。" : "モデル一覧を取得し、ツール対応のモデルを選ぶと利用できます。";
+    q("ai-tools-availability").textContent = toolsAvailable ? t("ai.chat.toolsAvailable") : t("ai.chat.toolsUnavailable");
     q("ai-hint-option").hidden = q("ai-skill").value !== "teach";
     q("ai-local-verify").hidden = verificationProject === null || verificationProject !== current?.projectId;
     for (const kind of ["build", "simulation", "formal"]) {
@@ -265,10 +273,12 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     q("ai-undo").hidden = !revisions.canUndo;
     q("ai-undo").disabled = busy() || applying || workspace.isBusy();
     q("ai-apply-selected").disabled = !accepted.size || busy() || applying || workspace.isBusy();
-    q("ai-apply-reason").textContent = workspace.isBusy() ? ERRORS.busy : "";
+    q("ai-apply-reason").textContent = workspace.isBusy() ? t(ERROR_KEYS.busy) : "";
     for (const button of q("ai-proposal-files").querySelectorAll("button")) button.disabled = busy() || applying || workspace.isBusy();
-    q("ai-chat-status").textContent = applying ? "変更を保存しています。" : ({ composing: getKey() ? "接続済み。相談文を入力できます。" : "接続すると使えます",
-      previewing: "この本文と宛先を確認してから送信してください。", sending: "送信しています。", streaming: "応答を受信しています。", proposal_review: "応答を受信しました。変更は自動で適用されません。", failed: "送信または受信を完了できませんでした。" })[state];
+    q("ai-chat-status").textContent = applying ? t("ai.chat.statusSaving") : ({
+      composing: getKey() ? t("ai.chat.statusComposingConnected") : t("ai.chat.statusComposingDisconnected"),
+      previewing: t("ai.chat.statusPreviewing"), sending: t("ai.chat.statusSending"), streaming: t("ai.chat.statusStreaming"),
+      proposal_review: t("ai.chat.statusProposalReview"), failed: t("ai.chat.statusFailed") })[state];
   }
   function invalidate() {
     clearToolCards();
@@ -280,32 +290,39 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
   function renderModelDetails() {
     const model = models?.find(item => item.id === q("ai-model").value.trim());
     q("ai-model-details").hidden = models === null;
-    q("ai-model-details").textContent = model ? `コンテキスト長: ${model.context_length ?? "不明"} トークン・100万トークン当たり: 入力 ${formatModelPrice(model.pricing.prompt)} / 出力 ${formatModelPrice(model.pricing.completion)}・` +
-      [["structured_outputs", "構造化出力"], ["tools", "ツール"], ["reasoning", "推論"]].map(([parameter, label]) => `${label}: ${model.supported_parameters === null ? "不明" : model.supported_parameters.includes(parameter) ? "対応" : "非対応"}`).join("・") : "一覧にないモデルです";
+    const unknown = t("ai.chat.unknown");
+    q("ai-model-details").textContent = model ? t("ai.chat.modelDetails", {
+      length: model.context_length ?? unknown,
+      prompt: formatModelPrice(model.pricing.prompt),
+      completion: formatModelPrice(model.pricing.completion),
+      parameters: [["structured_outputs", "ai.chat.param.structured"], ["tools", "ai.chat.param.tools"], ["reasoning", "ai.chat.param.reasoning"]]
+        .map(([parameter, labelKey]) => t("ai.chat.param", { label: t(labelKey), value: model.supported_parameters === null ? unknown : model.supported_parameters.includes(parameter) ? t("ai.chat.paramSupported") : t("ai.chat.paramUnsupported") }))
+        .join(t("ai.chat.paramSeparator")),
+    }) : t("ai.chat.modelNotListed");
     const estimate = preview ? estimatePreviewTokens(preview.body) : null;
-    q("ai-token-estimate").textContent = estimate === null ? "" : `推定 ${estimate} トークン（本文の UTF-8 1バイトを1トークンとして計算。実際の使用量とは異なります）`;
+    q("ai-token-estimate").textContent = estimate === null ? "" : t("ai.chat.tokenEstimate", { estimate });
     q("ai-context-warning").hidden = estimate === null || !model?.context_length || estimate <= model.context_length;
   }
   q("ai-models-fetch").addEventListener("click", async () => {
     if (loadingModels) return;
     loadingModels = true; models = null; invalidate(); q("ai-model-options").replaceChildren();
-    q("ai-models-status").textContent = "モデル一覧を取得しています。"; renderModelDetails(); controls();
+    q("ai-models-status").textContent = t("ai.chat.fetchingModels"); renderModelDetails(); controls();
     try {
       models = await fetchModels();
       for (const model of models) {
         const option = document.createElement("option"); option.value = model.id; q("ai-model-options").append(option);
       }
-      q("ai-models-status").textContent = `${models.length}件のモデルを取得しました。このタブだけに保持します。`;
+      q("ai-models-status").textContent = t("ai.chat.modelsFetched", { count: models.length });
     } catch (error) {
-      q("ai-models-status").textContent = error.code === "size" ? "モデル一覧が大きすぎるため破棄しました。" : "モデル一覧を取得できませんでした。通信や応答の形式を確認してください。";
+      q("ai-models-status").textContent = error.code === "size" ? t("ai.chat.modelsTooLarge") : t("ai.chat.modelsFailed");
     } finally { loadingModels = false; invalidate(); renderModelDetails(); controls(); }
   });
   function selectedSummary() {
-    q("ai-context-selection").textContent = `選択中: ${[...choices.files, ...choices.logs].join("、") || "ファイル・ログなし"} / 問題 ${choices.problems.size}件`;
+    q("ai-context-selection").textContent = t("ai.chat.selection", { items: [...choices.files, ...choices.logs].join(t("ai.chat.listSeparator")) || t("ai.chat.noItems"), problems: choices.problems.size });
   }
   function checkboxes(id, values, selected) {
     const container = q(id); container.replaceChildren();
-    if (!values.length) { container.textContent = "選べる項目はありません。"; return; }
+    if (!values.length) { container.textContent = t("ai.chat.noOptions"); return; }
     for (const [value, title] of values) {
       const label = document.createElement("label"), input = document.createElement("input");
       label.className = "ai-context-option"; input.type = "checkbox"; input.value = value; input.checked = selected.has(value);
@@ -327,7 +344,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     context = next;
     const files = selectableFiles(context.files).map(([p]) => [p, p]);
     const logs = [...context.logs.keys()].map((tool) => [tool, tool]);
-    const problems = context.problems.map((p) => [JSON.stringify(p), `${p.file ?? "位置不明"}:${p.line ?? "-"} ${p.message}`]);
+    const problems = context.problems.map((p) => [JSON.stringify(p), `${p.file ?? t("ai.chat.unknownLocation")}:${p.line ?? "-"} ${p.message}`]);
     for (const [name, values] of Object.entries({ files, logs, problems })) {
       for (const value of choices[name]) if (!values.some(([key]) => value === key)) choices[name].delete(value);
       checkboxes(`ai-context-${name}`, values, choices[name]);
@@ -339,7 +356,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     q("ai-history-messages").replaceChildren();
     for (const message of history) {
       const heading = document.createElement("h4"), text = document.createElement("pre");
-      heading.textContent = message.role === "user" ? "自分（送信した資料を含む）" : "AI"; text.textContent = message.content;
+      heading.textContent = message.role === "user" ? t("ai.chat.historyUser") : "AI"; text.textContent = message.content;
       q("ai-history-messages").append(heading, text);
     }
   }
@@ -348,7 +365,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     const rejected = [...result.rejected];
     proposals = result.valid.filter((change) => {
       const diff = proposalDiff(change, files);
-      if (diff === undefined) { rejected.push({ path: change.path, reason: "差分の計算量が上限を超えたため適用できません。提案を小さくしてください。" }); return false; }
+      if (diff === undefined) { rejected.push({ path: change.path, reason: t("ai.chat.diffTooLarge") }); return false; }
       diffs.set(change.path, diff); return true;
     });
     accepted.clear();
@@ -358,7 +375,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     for (const { path, reason } of rejected) {
       const card = document.createElement("article"), heading = document.createElement("h4"), p = document.createElement("p");
       card.className = "ai-rejected-proposal";
-      heading.textContent = `適用できないパス: ${path.slice(0, 200)}`; p.textContent = reason;
+      heading.textContent = t("ai.chat.rejectedPath", { path: path.slice(0, 200) }); p.textContent = reason;
       card.append(heading, p); q("ai-rejected-paths").append(card);
     }
     for (const change of proposals) {
@@ -373,10 +390,10 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
           : line.startsWith("-") && !line.startsWith("---") ? "ai-diff-removed" : "ai-diff-context";
         row.textContent = line; diff.append(row);
       }
-      accept.type = reject.type = "button"; accept.textContent = "この変更を適用"; accept.setAttribute("aria-pressed", "false");
-      reject.textContent = "却下"; reject.className = "secondary";
-      accept.addEventListener("click", () => { accepted.add(change.path); card.dataset.decision = "accepted"; accept.setAttribute("aria-pressed", "true"); accept.textContent = "適用対象に選択済み"; controls(); });
-      reject.addEventListener("click", () => { accepted.delete(change.path); card.dataset.decision = "rejected"; accept.setAttribute("aria-pressed", "false"); accept.textContent = "この変更を適用"; reason.textContent = "却下しました。ファイルは変更しません。"; controls(); });
+      accept.type = reject.type = "button"; accept.textContent = t("ai.chat.acceptChange"); accept.setAttribute("aria-pressed", "false");
+      reject.textContent = t("ai.chat.rejectChange"); reject.className = "secondary";
+      accept.addEventListener("click", () => { accepted.add(change.path); card.dataset.decision = "accepted"; accept.setAttribute("aria-pressed", "true"); accept.textContent = t("ai.chat.acceptedChange"); controls(); });
+      reject.addEventListener("click", () => { accepted.delete(change.path); card.dataset.decision = "rejected"; accept.setAttribute("aria-pressed", "false"); accept.textContent = t("ai.chat.acceptChange"); reason.textContent = t("ai.chat.rejectedReason"); controls(); });
       card.append(heading, reason, diff, accept, reject); q("ai-proposal-files").append(card);
     }
     controls();
@@ -437,7 +454,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
         if (run === generation) q("ai-usage").textContent = formatUsage(usage);
       }, onDelta: (_delta, text) => {
         if (run !== generation) return;
-        send("chunk_received"); q("ai-chat-response").textContent = [priorAnswer, selected.structured ? "構造化された応答を受信しています" : text].filter(Boolean).join("\n\n"); controls();
+        send("chunk_received"); q("ai-chat-response").textContent = [priorAnswer, selected.structured ? t("ai.chat.receivingStructured") : text].filter(Boolean).join("\n\n"); controls();
       } });
       if (run !== generation) return;
       if (incomplete) {
@@ -483,7 +500,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
   q("ai-apply-selected").addEventListener("click", async () => {
     if (applying || busy()) return;
     applying = true; controls(); q("ai-chat-error").hidden = true;
-    try { await revisions.apply(proposals.filter((p) => accepted.has(p.path)), snapshot); verificationProject = workspace.getContext()?.projectId ?? null; renderProposals({ valid: [], rejected: [] }, new Map()); q("ai-chat-status").textContent = "変更を保存しました。合成し直してください。"; }
+    try { await revisions.apply(proposals.filter((p) => accepted.has(p.path)), snapshot); verificationProject = workspace.getContext()?.projectId ?? null; renderProposals({ valid: [], rejected: [] }, new Map()); q("ai-chat-status").textContent = t("ai.chat.saved"); }
     catch (error) { showError(error); }
     finally { applying = false; controls(); }
   });
@@ -531,7 +548,7 @@ export function initializeAiChatUI({ panel, getKey, workspace, revisions, showPa
     const tool = detail?.tool ?? problem?.tool ?? (/\.vhdl?$/.test(file ?? "") ? "ghdl" : /\.cst$/.test(file ?? "") ? "nextpnr" : "yosys");
     if (context.logs.has(tool)) choices.logs.add(tool); else for (const name of context.logs.keys()) choices.logs.add(name);
     q("ai-skill").value = "explain";
-    q("ai-prompt").value = `次の問題の原因、根拠、修正の手順を説明してください。\n${detail?.message ?? problem?.message ?? "直前のビルドが失敗しました。"}`;
+    q("ai-prompt").value = t("ai.chat.explainPrompt", { message: detail?.message ?? problem?.message ?? t("ai.chat.lastBuildFailed") });
     refresh(); showPanel(); q("ai-prompt").focus();
   });
   refresh(); send("clear_requested"); controls();

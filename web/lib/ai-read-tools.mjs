@@ -1,11 +1,13 @@
 import { validatePath } from "./project.mjs";
 import { PROPOSAL_LIMITS } from "./ai-proposals.mjs";
+import { t } from "./i18n.mjs";
 
 export const READ_TOOL_LIMITS = Object.freeze({ calls: 4, rounds: 3, get bytes() { return PROPOSAL_LIMITS.perFile; } });
-export const TOOL_REFUSAL = "利用者がこの読み取り結果の送信を拒否しました。";
+// i18n key for the refusal text; translate with t(TOOL_REFUSAL) when rendering.
+export const TOOL_REFUSAL = "ai.tool.refusal";
 export const READ_TOOLS = Object.freeze([
-  { name: "list_files", description: "プロジェクトのパスとバイト数だけを一覧にします。内容は含めません。", properties: {} },
-  { name: "read_file", description: "プロジェクト内のテキストを読みます。結果は利用者が確認し、送信を許可した場合だけ返ります。", properties: { path: { type: "string" } } },
+  { name: "list_files", description: "List only the paths and byte sizes of the project files. Contents are not included.", properties: {} },
+  { name: "read_file", description: "Read text from the project. The result is returned only after the user reviews it and allows it to be sent.", properties: { path: { type: "string" } } },
 ]);
 export const isReadTool = (name) => READ_TOOLS.some(tool => tool.name === name);
 const exactKeys = (value, keys) => value !== null && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
@@ -13,7 +15,7 @@ const exactKeys = (value, keys) => value !== null && typeof value === "object" &
 export function capToolResult(text) {
   const bytes = new TextEncoder().encode(text);
   if (bytes.length <= READ_TOOL_LIMITS.bytes) return text;
-  const note = "\n（容量の上限に達したため、残りを省略しました。）";
+  const note = t("ai.tool.truncatedNote");
   let end = READ_TOOL_LIMITS.bytes - new TextEncoder().encode(note).length;
   while ((bytes[end] & 0xc0) === 0x80) end--;
   return new TextDecoder().decode(bytes.slice(0, end)) + note;
@@ -28,16 +30,16 @@ export function readToolFile(argumentText, files, textFiles) {
 
 export function readToolResult(name, argumentText, files, textFiles) {
   let args;
-  try { args = JSON.parse(argumentText); } catch { return "引数の JSON が不正なため読み取りません。"; }
+  try { args = JSON.parse(argumentText); } catch { return t("ai.tool.invalidJson"); }
   if (name === "list_files") {
-    if (!exactKeys(args, [])) return "引数のキーが不正なため一覧を返しません。";
+    if (!exactKeys(args, [])) return t("ai.tool.invalidListArgs");
     return capToolResult(JSON.stringify([...files].map(([path, value]) => ({ path, bytes: typeof value === "string" ? new TextEncoder().encode(value).length : value.byteLength })), null, 2));
   }
-  if (!isReadTool(name)) return "未知のツールのため読み取りを拒否しました。";
+  if (!isReadTool(name)) return t("ai.tool.unknown");
   const file = readToolFile(argumentText, files, textFiles);
-  if (!file) return "プロジェクトにある正確な相対パスだけを指定してください。";
+  if (!file) return t("ai.tool.badPath");
   const { content } = file;
-  return content === undefined ? "バイナリーまたは選択できないファイルの読み取りは拒否しました。" : capToolResult(content);
+  return content === undefined ? t("ai.tool.binary") : capToolResult(content);
 }
 
 export function captureToolWorkspace({ projectId, files }) {

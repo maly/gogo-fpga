@@ -3,6 +3,10 @@ import test from "node:test";
 import { readToolResult as executeReadTool, capToolResult, TOOL_REFUSAL, READ_TOOL_LIMITS, captureToolWorkspace, sameToolWorkspace } from "../../web/lib/ai-read-tools.mjs";
 import { createChatPreview, createSseParser, sendChatPreview, chatByteLength, selectableFiles, toolResultPreview } from "../../web/lib/openrouter-chat.mjs";
 import { compactToolResult } from "../../web/lib/ai-history.mjs";
+import { t } from "../../web/lib/i18n.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 const files = new Map([["src/top.v", "module top; endmodule"], ["日本語.bin", new Uint8Array([255])], ["text.txt", new TextEncoder().encode("資料")], ["bad.txt", new Uint8Array([0])]]);
 const call = (name = "read_file", args = { path: "src/top.v" }, id = "call_1") => ({ id, type: "function", function: { name, arguments: JSON.stringify(args) } });
 const readToolResult = ({ function: { name, arguments: args } }, files) =>
@@ -61,7 +65,7 @@ test("continuation preserves messages, refuses extra calls and removes tools aft
     preview = toolResultPreview(preview, calls, calls.map(() => "結果"));
     const body = JSON.parse(preview.body);
     assert.deepEqual(body.messages.at(-6), { role: "assistant", content: null, tool_calls: calls });
-    assert.deepEqual(body.messages.at(-1), { role: "tool", tool_call_id: "4", content: TOOL_REFUSAL });
+    assert.deepEqual(body.messages.at(-1), { role: "tool", tool_call_id: "4", content: t(TOOL_REFUSAL) });
     assert.equal(preview.bytes, chatByteLength(preview.body));
     assert.equal(Boolean(body.tools), round < READ_TOOL_LIMITS.rounds);
   }
@@ -96,7 +100,7 @@ test("continuation retains original proposal snapshot and mixed assistant conten
 });
 test("only complete approved text reads become reference materials", () => {
   const selected = createChatPreview({ ...options, models, allowTools: true, skill: "teach" });
-  for (const [input, result, included] of [[files, "資料", true], [files, TOOL_REFUSAL, false], [new Map([["text.txt", "あ".repeat(READ_TOOL_LIMITS.bytes)]]), capToolResult("あ".repeat(READ_TOOL_LIMITS.bytes)), false]]) {
+  for (const [input, result, included] of [[files, "資料", true], [files, t(TOOL_REFUSAL), false], [new Map([["text.txt", "あ".repeat(READ_TOOL_LIMITS.bytes)]]), capToolResult("あ".repeat(READ_TOOL_LIMITS.bytes)), false]]) {
     const next = toolResultPreview(selected, [call("read_file", { path: "text.txt" })], [result], null, input);
     assert.equal(next.sentFiles.has("text.txt"), included);
   }

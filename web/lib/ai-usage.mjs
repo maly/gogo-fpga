@@ -1,3 +1,5 @@
+import { t } from "./i18n.mjs";
+
 export function parseUsage(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const usage = {};
@@ -14,12 +16,12 @@ export function parseUsage(value) {
 }
 
 export function formatUsage(usage) {
-  if (!usage) return "使用量は返されませんでした";
+  if (!usage) return t("ai.usage.none");
   const parts = [];
-  if (usage.prompt_tokens !== undefined) parts.push(`入力 ${usage.prompt_tokens} トークン${usage.cached_tokens !== undefined ? `（キャッシュ ${usage.cached_tokens}）` : ""}`);
-  else if (usage.cached_tokens !== undefined) parts.push(`キャッシュ ${usage.cached_tokens} トークン`);
-  if (usage.completion_tokens !== undefined) parts.push(`出力 ${usage.completion_tokens} トークン${usage.reasoning_tokens !== undefined ? `（推論 ${usage.reasoning_tokens}）` : ""}`);
-  else if (usage.reasoning_tokens !== undefined) parts.push(`推論 ${usage.reasoning_tokens} トークン`);
-  if (usage.cost !== undefined) parts.push(`費用 $${usage.cost}`);
-  return parts.join("・");
+  if (usage.prompt_tokens !== undefined) parts.push(t("ai.usage.prompt", { tokens: usage.prompt_tokens }) + (usage.cached_tokens !== undefined ? t("ai.usage.cachedHint", { tokens: usage.cached_tokens }) : ""));
+  else if (usage.cached_tokens !== undefined) parts.push(t("ai.usage.cached", { tokens: usage.cached_tokens }));
+  if (usage.completion_tokens !== undefined) parts.push(t("ai.usage.completion", { tokens: usage.completion_tokens }) + (usage.reasoning_tokens !== undefined ? t("ai.usage.reasoningHint", { tokens: usage.reasoning_tokens }) : ""));
+  else if (usage.reasoning_tokens !== undefined) parts.push(t("ai.usage.reasoning", { tokens: usage.reasoning_tokens }));
+  if (usage.cost !== undefined) parts.push(t("ai.usage.cost", { cost: usage.cost }));
+  return parts.join(t("ai.usage.separator"));
 }

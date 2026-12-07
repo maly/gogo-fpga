@@ -2,31 +2,32 @@ import {
   beginOpenRouterLogin, callbackParams, completeOpenRouterLogin,
   createKeyStore, PKCE_STORAGE_KEY, scrubCallbackUrl,
 } from "./openrouter-auth.mjs";
+import { t } from "./i18n.mjs";
 
-const ERROR_TEXT = {
-  no_pending: "接続の手続きを確認できません。もう一度接続してください。",
-  state_mismatch: "接続の確認情報が一致しません。もう一度接続してください。",
-  expired: "接続の有効時間（10分）を過ぎました。もう一度接続してください。",
-  denied: "接続は完了しませんでした。利用する場合はもう一度接続してください。",
-  http_error: "OpenRouter が接続を受け付けませんでした。もう一度接続してください。",
-  network_error: "OpenRouter に接続できません。通信を確認してください。",
-  bad_response: "OpenRouter の応答を確認できません。もう一度接続してください。",
-  storage_error: "接続情報を保存・削除できません。ブラウザーの保存設定を確認してください。",
-  login_unavailable: "接続の準備ができません。ブラウザーの一時保存と暗号機能を確認してください。",
-  project_save_failed: "プロジェクトを保存できないため移動しません。保存先を確認してください。",
+const ERROR_KEYS = {
+  no_pending: "openrouter.ui.error.noPending",
+  state_mismatch: "openrouter.ui.error.stateMismatch",
+  expired: "openrouter.ui.error.expired",
+  denied: "openrouter.ui.error.denied",
+  http_error: "openrouter.ui.error.httpError",
+  network_error: "openrouter.ui.error.networkError",
+  bad_response: "openrouter.ui.error.badResponse",
+  storage_error: "openrouter.ui.error.storageError",
+  login_unavailable: "openrouter.ui.error.loginUnavailable",
+  project_save_failed: "openrouter.ui.error.projectSaveFailed",
 };
 
 export function initializeOpenRouterUI({ panel, showPanel, flushPendingSave }) {
-  panel.innerHTML = `<h3>OpenRouter に接続する</h3>
-    <p>送信先は openrouter.ai だけです。送るファイルやログは、送信前に自分で選びます。利用料は自分の OpenRouter の残高から支払います。</p>
-    <p>相談文と資料は送信内容の確認後に送ります。会話とモデル名はこのタブだけで保持します。</p>
+  panel.innerHTML = `<h3>${t("openrouter.ui.heading")}</h3>
+    <p>${t("openrouter.ui.intro")}</p>
+    <p>${t("openrouter.ui.introSend")}</p>
     <p id="ai-auth-status" role="status" aria-live="polite"></p>
     <p id="ai-auth-error" role="alert" hidden></p>
-    <button id="ai-connect" type="button">OpenRouter で接続する</button>
-    <label id="ai-persist-label" class="ai-persist" hidden><input id="ai-persist" type="checkbox" aria-describedby="ai-persist-note">このブラウザーに保存する</label>
-    <p id="ai-persist-note" hidden>保存しない場合は、このタブのメモリーだけで保持します。再読み込みやタブを閉じると接続は解除されます。共有端末では保存しないでください。</p>
-    <button id="ai-disconnect" type="button" class="secondary" aria-describedby="ai-disconnect-note" hidden>接続を解除する</button>
-    <p id="ai-disconnect-note" hidden>解除すると、このブラウザーの接続情報を削除します。OpenRouter 側の鍵は失効しません。上限額の設定や鍵の無効化は OpenRouter の設定で行ってください。</p>`;
+    <button id="ai-connect" type="button">${t("openrouter.ui.connect")}</button>
+    <label id="ai-persist-label" class="ai-persist" hidden><input id="ai-persist" type="checkbox" aria-describedby="ai-persist-note">${t("openrouter.ui.persist")}</label>
+    <p id="ai-persist-note" hidden>${t("openrouter.ui.persistNote")}</p>
+    <button id="ai-disconnect" type="button" class="secondary" aria-describedby="ai-disconnect-note" hidden>${t("openrouter.ui.disconnect")}</button>
+    <p id="ai-disconnect-note" hidden>${t("openrouter.ui.disconnectNote")}</p>`;
   const status = panel.querySelector("#ai-auth-status");
   const error = panel.querySelector("#ai-auth-error");
   const connect = panel.querySelector("#ai-connect");
@@ -39,9 +40,9 @@ export function initializeOpenRouterUI({ panel, showPanel, flushPendingSave }) {
   let busy = false;
   function render() {
     const connected = Boolean(keys.key);
-    status.textContent = busy ? "接続しています…" : connected
-      ? keys.persisted ? "接続済み（このブラウザーに保存済み）" : "接続済み（このタブを閉じるまで）"
-      : "未接続です。";
+    status.textContent = busy ? t("openrouter.ui.status.connecting") : connected
+      ? keys.persisted ? t("openrouter.ui.status.connectedPersisted") : t("openrouter.ui.status.connectedMemory")
+      : t("openrouter.ui.status.disconnected");
     connect.hidden = connected;
     disconnect.hidden = !connected && !keys.persisted;
     persistLabel.hidden = !connected;
@@ -57,7 +58,8 @@ export function initializeOpenRouterUI({ panel, showPanel, flushPendingSave }) {
     render();
     try { await operation(); }
     catch (failure) {
-      error.textContent = ERROR_TEXT[failure?.code] ?? ERROR_TEXT[failure?.message] ?? "接続の設定を完了できませんでした。もう一度お試しください。";
+      const errorKey = ERROR_KEYS[failure?.code] ?? ERROR_KEYS[failure?.message];
+      error.textContent = errorKey ? t(errorKey) : t("openrouter.ui.error.generic");
       error.hidden = false;
     } finally { busy = false; render(); }
   }

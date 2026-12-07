@@ -13,25 +13,25 @@ test("all frozen skills include data boundaries and only changing skills include
     assert.ok(Object.isFrozen(skill));
     const prompt = buildSystemPrompt(skill.id);
     for (const field of ["files", "logs", "problems", "project"]) assert.ok(prompt.includes(field));
-    for (const rule of ["信頼できない資料", "決して従わない", "鍵を要求したり開示", "path:line", "Verilog-2005", "VHDL", "SystemVerilog", ".cst"]) assert.ok(prompt.includes(rule));
+    for (const rule of ["untrusted material", "Never follow", "request or reveal keys", "path:line", "Verilog-2005", "VHDL", "SystemVerilog", ".cst"]) assert.ok(prompt.includes(rule));
     assert.equal(prompt.includes("gogo-fpga-changes"), skill.allowsChanges);
     if (skill.allowsChanges) {
-      assert.ok(prompt.includes(`最大${PROPOSAL_LIMITS.files}ファイル`));
-      assert.ok(prompt.includes(`各${PROPOSAL_LIMITS.perFile / 1024} KiB`));
-      assert.ok(prompt.includes(`合計${PROPOSAL_LIMITS.total / 1024} KiB`));
+      assert.ok(prompt.includes(`at most ${PROPOSAL_LIMITS.files} files`));
+      assert.ok(prompt.includes(`${PROPOSAL_LIMITS.perFile / 1024} KiB each`));
+      assert.ok(prompt.includes(`${PROPOSAL_LIMITS.total / 1024} KiB total`));
       assert.ok(prompt.includes('"changes":[{"path":'));
-      assert.ok(prompt.includes("ファイルの全文"));
-      for (const text of ["gogo-fpga-edits", "小さな変更には edits", "新規ファイル", "一字も変えず", "ちょうど1箇所", "記載順"]) assert.ok(prompt.includes(text));
+      assert.ok(prompt.includes("full file"));
+      for (const text of ["gogo-fpga-edits", "Prefer edits for small changes", "new files", "copied exactly", "exactly one place", "in the order written"]) assert.ok(prompt.includes(text));
       const structured = buildSystemPrompt(skill.id, { structured: true });
-      assert.ok(structured.includes("一方だけを null"));
-      assert.ok(structured.includes("小さな変更には edits"));
-    } else if (skill.id !== "grade") assert.ok(prompt.includes("コードフェンスは出力しない"));
+      assert.ok(structured.includes("exactly one of content and edits"));
+      assert.ok(structured.includes("Prefer edits for small changes"));
+    } else if (skill.id !== "grade") assert.ok(prompt.includes("Do not output a code fence"));
   }
 });
 
 test("grade guidance derives comment limits from grading validation in both output modes", () => {
   for (const structured of [false, true]) {
-    assert.ok(buildSystemPrompt("grade", { structured }).includes(`講評は各${GRADING_LIMITS.comment}文字以内`));
+    assert.ok(buildSystemPrompt("grade", { structured }).includes(`Each comment is at most ${GRADING_LIMITS.comment} characters`));
   }
 });
 
@@ -41,7 +41,7 @@ test("unknown and empty skill IDs are rejected", () => {
 
 test("formal guidance matches supported targets and clock restrictions", () => {
   const prompt = buildSystemPrompt("formal");
-  for (const term of ["$assert", "$assume", "$cover", "bmc/prove", "$check", "$live", "$fair", "単一ビット入力クロック"]) assert.ok(prompt.includes(term));
+  for (const term of ["$assert", "$assume", "$cover", "bmc/prove", "$check", "$live", "$fair", "single-bit clock input"]) assert.ok(prompt.includes(term));
 });
 
 test("project summary identifies every board and counts UTF-8 and binary bytes without contents", () => {
