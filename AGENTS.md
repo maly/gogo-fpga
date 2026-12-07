@@ -1,5 +1,7 @@
 # AGENTS.md
 
+English: [AGENTS-EN.md](AGENTS-EN.md)
+
 このリポジトリー「午後のFPGA」で作業するすべての AI エージェントと人間が守るルールです。Devin、Codex、Claude Code などを対象にします。
 
 ## 1. main ブランチ

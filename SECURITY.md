@@ -1,5 +1,7 @@
 # セキュリティポリシー
 
+English: [SECURITY-EN.md](SECURITY-EN.md)
+
 ## 脆弱性の報告
 
 脆弱性は [GitHub の非公開窓口](https://github.com/uist1idrju3i/gogo-fpga/security/advisories/new) で報告してください。
