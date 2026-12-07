@@ -1,0 +1,56 @@
+{
+  "assets": [
+    {
+      "compressed_sha256": "b251e8b5a34ac7ff492d64c08dee400fe82647e4425d66d6fe7d3fb7e5856005",
+      "compressed_size": 22724,
+      "encoding": "zstd",
+      "path": "pyodide/pyodide-lock.json",
+      "sha256": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010",
+      "size": 119077
+    },
+    {
+      "path": "pyodide/pyodide.asm.mjs",
+      "sha256": "22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972",
+      "size": 1250259
+    },
+    {
+      "compressed_sha256": "2004bdb2237a86a0e80bfe63446b00fdafe43689075f1be901b8a56acacd9aa1",
+      "compressed_size": 2890523,
+      "encoding": "zstd",
+      "path": "pyodide/pyodide.asm.wasm",
+      "sha256": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329",
+      "size": 9597892
+    },
+    {
+      "path": "pyodide/pyodide.mjs",
+      "sha256": "1bb8cc14f9405aaa7cd4e00c12edd0a8539de9cc026618d6ee5a9663f367dc70",
+      "size": 17758
+    },
+    {
+      "path": "pyodide/python_stdlib.zip",
+      "sha256": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28",
+      "size": 2545550
+    },
+    {
+      "path": "wheels/apycula-0.35-py3-none-any.whl",
+      "sha256": "6495d1c7cdc3cf6ac0a74bf7246932e96e5af84e24c17c1fef7296ebe7ed82fe",
+      "size": 4281385
+    },
+    {
+      "path": "wheels/micropip-0.11.1-py3-none-any.whl",
+      "sha256": "e2d52886594fd4cd0d0847110a1c34ae0134d3a970eb4496d3b5eb31ee2d8af6",
+      "size": 115486
+    },
+    {
+      "path": "wheels/msgspec-0.20.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+      "sha256": "2a4075cee8afc2c0424c63ae1a9b0655e727478df7fa2eb78f86f846fc5fb4bd",
+      "size": 132538
+    },
+    {
+      "path": "wheels/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+      "sha256": "a292c1f5d7d8a2208cd5e94fc467604c131cabcd2fc14fed6eefde121e7fabdf",
+      "size": 2960568
+    }
+  ],
+  "format_version": 1
+}

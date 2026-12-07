@@ -19,5 +19,5 @@
     "vendor/zlib": "99623ef7097352da7993ba614161fd6a311e046e"
   },
   "variant": "C",
-  "zstd_version": "1.5.5"
+  "zstd_version": "1.5.7"
 }
