@@ -6,6 +6,9 @@ import {
   generateCst,
   TEMPLATE_PINS,
 } from "../../web/lib/templates.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const expectedPins = {
   tangnano1k: {

@@ -1,3 +1,5 @@
+import { t } from "./i18n.mjs";
+
 export const WELCOME_STORAGE_KEY = "gogo-fpga.welcome.dismissed";
 
 export function welcomeDismissed(storage) {
@@ -18,12 +20,12 @@ export function initializeWorkspaceUI(boards) {
   const tabs = document.createElement("div");
   tabs.className = "workspace-tabs";
   tabs.setAttribute("role", "tablist");
-  tabs.setAttribute("aria-label", "設定の種類");
+  tabs.setAttribute("aria-label", t("workspace.settingsType"));
   const panels = new Map();
   const heading = information.querySelector(".pane-heading");
-  heading.querySelector("h2").textContent = "設定";
+  heading.querySelector("h2").textContent = t("workspace.settings");
   pane.prepend(heading, tabs);
-  for (const [name, label] of [["board", "ボード"], ["write", "書き込み"], ["verify", "検証"], ["ai", "AI"]]) {
+  for (const [name, label] of [["board", t("workspace.board")], ["write", t("workspace.write")], ["verify", t("workspace.verify")], ["ai", "AI"]]) {
     const button = document.createElement("button");
     button.type = "button";
     button.id = `right-tab-${name}`;
@@ -85,7 +87,7 @@ export function initializeWorkspaceUI(boards) {
   const wrapper = buildButton.closest(".synthesis-control");
   primary.append(buildButton);
   wrapper.remove();
-  document.querySelector("#toggle-board-pane").textContent = "設定";
+  document.querySelector("#toggle-board-pane").textContent = t("workspace.settings");
 
   const welcome = document.querySelector("#welcome-card");
   let storage;
@@ -103,7 +105,7 @@ export function initializeWorkspaceUI(boards) {
     welcome.hidden = true;
     if (!remembered) {
       document.querySelector("#project-action-status").dataset.outcome = "error";
-      document.querySelector("#project-action-status").textContent = "案内を閉じた状態をこのブラウザーに保存できません。";
+      document.querySelector("#project-action-status").textContent = t("workspace.dismissNotSaved");
     }
   });
   document.querySelector("#welcome-start").addEventListener("click", () => {

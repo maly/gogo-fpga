@@ -1,17 +1,19 @@
+import { t } from "./i18n.mjs";
+
 export const COMPLETION_LIMITS = Object.freeze({ prefixBytes: 2048, suffixBytes: 1024, characters: 400, lines: 8, delay: 600 });
 const MODEL_OPTIONS = {
   expectedInputs: [{ type: "text", languages: ["en"] }],
   expectedOutputs: [{ type: "text", languages: ["en"] }],
 };
-const AVAILABILITY = {
-  unavailable: "利用できません。この Chrome または端末は内蔵 AI に対応していません。Android では使えません。",
-  downloadable: "モデルを取得できます。有効にすると Chrome がモデルをダウンロードします。",
-  downloading: "Chrome がモデルをダウンロードしています。",
-  available: "この端末で利用できます。",
+const AVAILABILITY_KEYS = {
+  unavailable: "completion.unavailable",
+  downloadable: "completion.downloadable",
+  downloading: "completion.downloading",
+  available: "completion.available",
 };
 
 export function availabilityMessage(value) {
-  return AVAILABILITY[value] ?? AVAILABILITY.unavailable;
+  return t(AVAILABILITY_KEYS[value] ?? AVAILABILITY_KEYS.unavailable);
 }
 
 function boundedText(text, limit, tail) {
@@ -53,7 +55,7 @@ export function createLocalCompleter({ model = globalThis.LanguageModel, onStatu
   }
   function disable() {
     generation++; cancel(); base?.destroy(); base = null;
-    report({ enabled: false, initializing: false, progress: null, note: "補完は無効です。" });
+    report({ enabled: false, initializing: false, progress: null, note: t("completion.disabledNote") });
   }
   return {
     get state() { return { ...state }; },
@@ -61,7 +63,7 @@ export function createLocalCompleter({ model = globalThis.LanguageModel, onStatu
       const version = generation;
       try {
         const value = model ? await model.availability(MODEL_OPTIONS) : "unavailable";
-        if (version === generation) report({ availability: Object.hasOwn(AVAILABILITY, value) ? value : "unavailable" });
+        if (version === generation) report({ availability: Object.hasOwn(AVAILABILITY_KEYS, value) ? value : "unavailable" });
       } catch {
         if (version === generation) report({ availability: "unavailable" });
       }
@@ -70,7 +72,7 @@ export function createLocalCompleter({ model = globalThis.LanguageModel, onStatu
     async enable() {
       if (!model || state.initializing || base || state.availability === "unavailable") return false;
       const version = ++generation;
-      report({ initializing: true, note: "モデルを準備しています。", progress: null });
+      report({ initializing: true, note: t("completion.preparing"), progress: null });
       try {
         const session = await model.create({ ...MODEL_OPTIONS,
           monitor(monitor) {
@@ -83,10 +85,10 @@ export function createLocalCompleter({ model = globalThis.LanguageModel, onStatu
         });
         if (version !== generation) { session.destroy(); return false; }
         base = session;
-        report({ enabled: true, initializing: false, availability: "available", progress: null, note: "補完は有効です。Tab で挿入、Esc で閉じます。Alt+\\ でも候補を求められます。" });
+        report({ enabled: true, initializing: false, availability: "available", progress: null, note: t("completion.enabledNote") });
         return true;
       } catch {
-        if (version === generation) report({ enabled: false, initializing: false, note: "モデルを準備できませんでした。Chrome の内蔵 AI の対応条件を確認し、もう一度有効にしてください。" });
+        if (version === generation) report({ enabled: false, initializing: false, note: t("completion.prepareFailed") });
         return false;
       }
     },
@@ -119,7 +121,7 @@ export function createLocalCompleter({ model = globalThis.LanguageModel, onStatu
         if (/```|~~~/.test(candidate) || hasProseLeadIn(candidate)) return "";
         return controller.signal.aborted ? "" : candidate;
       } catch {
-        if (!controller.signal.aborted) report({ note: "候補を作れませんでした。文字数や端末の空き容量を確認してください。自動で別のサービスへ切り替えることはありません。" });
+        if (!controller.signal.aborted) report({ note: t("completion.candidateFailed") });
         return "";
       } finally {
         session?.destroy();
@@ -131,9 +133,9 @@ export function createLocalCompleter({ model = globalThis.LanguageModel, onStatu
 
 export function initializeCompletionUI(panel, completer, clear) {
   const root = document.createElement("section"); root.id = "ai-local-completion";
-  const title = document.createElement("h3"); title.textContent = "補完（この端末の Chrome 内蔵 AI）";
+  const title = document.createElement("h3"); title.textContent = t("completion.heading");
   const description = document.createElement("p");
-  description.textContent = "既定は無効です。現在のファイルのカーソル付近だけを端末内で処理します。初回のモデル取得を除き、補完のために通信しません。設定やコードを外部へ送りません。";
+  description.textContent = t("completion.description");
   const status = document.createElement("p"); status.id = "ai-completion-status"; status.setAttribute("role", "status");
   const button = document.createElement("button"); button.type = "button"; button.id = "ai-completion-enable";
   const note = document.createElement("p"); note.id = "ai-completion-note";
@@ -147,8 +149,8 @@ export function initializeCompletionUI(panel, completer, clear) {
     status.dataset.availability = state.availability;
     status.textContent = availabilityMessage(state.availability) + (state.progress === null ? "" : ` ${state.progress}%`);
     button.disabled = state.availability === "unavailable";
-    button.textContent = state.enabled || state.initializing ? "補完を無効にする" : "補完を有効にする";
+    button.textContent = state.enabled || state.initializing ? t("completion.disable") : t("completion.enable");
     button.setAttribute("aria-pressed", String(state.enabled));
-    note.textContent = state.note || "補完は無効です。";
+    note.textContent = state.note || t("completion.disabledNote");
   };
 }

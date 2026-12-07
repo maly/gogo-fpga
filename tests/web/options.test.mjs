@@ -7,6 +7,9 @@ import {
   getApplicability,
   validateOptions,
 } from "../../web/lib/options.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 function settings(overrides = {}) {
   return { ...defaultOptions(), ...overrides };
