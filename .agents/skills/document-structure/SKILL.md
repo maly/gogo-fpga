@@ -1,51 +1,51 @@
 ---
 name: document-structure
-description: 午後のFPGA の文書を追加・改訂・分割するときに使う。目的・読者・主題で分け、索引、旧リンク、原典、ライセンス、実験の条件と失敗記録を保持する。サイズ検査と理由付き例外も扱う。
+description: Use when adding, revising or splitting 午後のFPGA documents. Split by purpose, reader and topic, and keep indexes, old links, originals, licenses, experiment conditions and failure records. Also covers the size check and reasoned exceptions.
 ---
 
-# document-structure (文書の構成と分割)
+# document-structure (document organization and splitting)
 
-長さを短くすること自体ではなく、読者が目的を達成できる単位に整えます。既存文書の内容を移す前に、役割と根拠を調べて分割先を決めてください。規則は AGENTS.md の9章、採用理由は [文書構成の調査](../../../docs/research/document-structure.md)にあります。
+The goal is not shorter length itself, but units that let a reader achieve a purpose. Before moving content out of an existing document, investigate its role and evidence and decide where it belongs. The rules are in chapter 9 of AGENTS.md, and the adoption reasons are in the [document structure research](../../../docs/research/document-structure.md).
 
-## 1. 最初に確認すること
+## 1. Check first
 
-文書の読者、目的、結論、操作手順、参照先を確認します。利用者の操作、開発者の保守、調査の採否、実験の再実行が混ざっていれば、読者の目的で分けます。技術の比較、事前の基準、結果、制約を切り離すだけの分割はしません。
+Confirm the document's readers, purpose, conclusions, operating procedure and references. If user operation, developer maintenance, research adoption and experiment reruns are mixed together, split by reader purpose. Do not split merely to separate a technical comparison, preliminary criteria, results and constraints.
 
-Git で追跡する Markdown は、UTF-8で20,000バイトを超えたら分割を検討し、40,000バイトを超えたら分割または理由付き例外を必須にします。サイズは `python3 .github/scripts/check-document-size.py` で確認できます。行数や文字数では判定しません。閾値未満でも、主題が異なれば分けます。
+For Markdown tracked by Git, consider splitting above 20,000 bytes in UTF-8, and above 40,000 bytes splitting or a reasoned exception is mandatory. Check size with `python3 .github/scripts/check-document-size.py`. Do not judge by lines or characters. Even below the threshold, split when the topics differ.
 
-## 2. 入口と分割先を決める
+## 2. Decide the entry point and the split targets
 
-| 文書 | その場に残す内容 | 詳細の置き場 |
+| Document | Content kept in place | Where details go |
 |---|---|---|
-| README.md | 目的、対応状況、起動と利用の入口 | 主題ごとの利用・開発文書 |
-| RESEARCH.md | 各結論と制約の要約、7章の全調査索引 | `docs/research/` の主題別文書 |
-| 実験の索引 | 実験ID、目的、状態、記録へのリンク | `docs/experiments/` の各実験記録 |
-| 実験記録 | 目的、固定条件、事前基準、結果、採否、失敗と制約 | 同じ実験IDの配下の独立した試行、付表、生データ |
-| AGENTS.md | 短い必須規則とスキルの入口 | `.agents/skills/` の手順 |
+| README.md | Purpose, support status, entry points for starting and using | Usage and development documents per topic |
+| RESEARCH.md | Summary of each conclusion and constraint, full research index in chapter 7 | Topic documents in `docs/research/` |
+| Experiment index | Experiment ID, purpose, status, link to the record | Individual experiment records in `docs/experiments/` |
+| Experiment record | Purpose, fixed conditions, preliminary criteria, results, adoption, failures and constraints | Independent trials, appendix tables and raw data under the same experiment ID |
+| AGENTS.md | Short mandatory rules and skill entry points | Procedures in `.agents/skills/` |
 
-親には結論と適用条件、読者が進めるための文脈を残します。「詳細はこちら」だけに置き換えず、何を読めるか分かるリンク名にします。分割先には親の索引への戻りリンクを置きます。文書の置き場を並立させず、同じ本文を複製しません。
+Keep conclusions and their applicability conditions in the parent, plus the context a reader needs to proceed. Do not replace content with only "see details"; use a link name that says what can be read there. Put a back link to the parent index in the split target. Do not place documents side by side without structure, and do not duplicate the same body text.
 
-## 3. 移動と保持の照合
+## 3. Verify moves and retention
 
-1. 移動前の見出し、他文書からのリンクとanchor、実験ID、コマンド、原典、固定版、hash、否定条件を一覧にします。
-2. 一つの読者目的・主題・手順・証拠として読める範囲を選びます。文書全体の移動は `git mv`、節の抽出は前後の対応を確認できる差分にします。
-3. ファイル移動後の相対リンクを直し、入口の索引へ登録します。既存の公開パスや見出しは、元の場所に短い案内と必要な見出しまたは明示的anchorを残して保持します。
-4. 移動前後を照合します。目的、前提、入力、操作、正常時と失敗時の結果、採否、制約、原典とlicense/NOTICE、source closureが全て追えることを確認します。数値や引用の訂正が必要でも、移動に混ぜて消さず、訂正理由を残します。
-5. 親の要約と子の本文を同期します。古い状態と現在の状態、成功と容量超過、frontend非対応、未検証を混同しません。
+1. List headings before the move, links and anchors from other documents, experiment IDs, commands, originals, pinned versions, hashes and negative conditions.
+2. Choose a range that reads as one reader purpose, topic, procedure or piece of evidence. Use `git mv` for whole documents; extract sections as diffs whose correspondence before and after can be checked.
+3. Fix relative links after the move and register the document in the entry index. Keep existing public paths and headings in their original location with a short guide and the needed heading or explicit anchor.
+4. Compare before and after. Confirm that purpose, assumptions, inputs, operations, normal and failure results, adoption, constraints, originals and license/NOTICE, and source closure can all be traced. If numbers or quotations need correction, do not mix the correction into the move and lose it; keep the reason for the correction.
+5. Keep the parent summary and child body in sync. Do not confuse old and current state, success and capacity overflow, unsupported frontend and unverified.
 
-禁止する分割は、行数での切断、見出しや表の途中での切断、必須の否定条件をリンク先へ追い出す分割、閾値を避けるだけの細片化です。目的、条件、失敗記録の読みにくさが残っていれば、サイズ検査の成功だけで完了にはしません。
+Prohibited splits are cutting by line count, cutting mid-heading or mid-table, pushing mandatory negative conditions out to a link target, and fragmenting only to avoid a threshold. If purpose, conditions or failure records remain hard to read, a passing size check alone is not completion.
 
-## 4. 例外の扱い
+## 4. Handling exceptions
 
-例外リスト `.github/document-size-allowlist.tsv` は `path`、`kind`、`max_bytes`、`reason` の4列をタブで区切ります。対象は正確な相対 Markdown パスです。glob、親への移動、シンボリックリンクの指定は使えません。
+The exception list `.github/document-size-allowlist.tsv` has four tab-separated columns: `path`, `kind`, `max_bytes`, `reason`. Targets are exact relative Markdown paths. Globs, moving to a parent and symlink entries are not allowed.
 
-種別は、上流原文の `upstream`、法的文書の `license`、生成証拠の `generated-evidence`、一体性が必要な記録の `indivisible-record` に限ります。40,000より大きい許容バイト数と、分けられない理由・原典を記録します。「長いから」だけを理由にしません。上限の自動更新や、種別だけで対象を一括除外する処理は加えません。
+Kinds are limited to `upstream` for upstream originals, `license` for legal documents, `generated-evidence` for generated evidence, and `indivisible-record` for records that must stay integral. Record an allowed byte count above 40,000 and the reason it cannot be split, plus the original source. Never use "it is long" alone as a reason. Do not add automatic limit updates or processing that excludes targets wholesale by kind alone.
 
-例外のない上限超過、理由の欠落、未知の種別、重複、対象の不存在、上限超過、不要になった例外は検査を失敗させます。分割で40,000バイト以下になったら、その例外を削除します。UTF-8不正や読取り失敗も失敗です。Gitのsubmoduleと追跡したシンボリックリンクは、本文を重複走査しません。
+Oversize without an exception, a missing reason, unknown kind, duplicates, a missing target, exceeding the limit, or an unused exception make the check fail. When a split brings the file to 40,000 bytes or less, delete that exception. Invalid UTF-8 and read failures are failures too. Git submodules and tracked symlinks are not traversed twice for their content.
 
-原文のライセンス、CSV、hash manifestを短くするために改変しません。CSVの既存の大きさの目安など、別形式の規則も維持します。既存の20,000バイト超の実験記録は改訂時に意味単位を検討し、数値だけで一斉に分割しません。
+Do not modify original licenses, CSVs or hash manifests to make them shorter. Keep rules for other formats, such as the existing size guidance for CSVs. For existing experiment records over 20,000 bytes, consider meaning units when revising; do not split them all at once by number alone.
 
-## 5. 検査と提出
+## 5. Verification and submission
 
 ```sh
 python3 .github/scripts/check-document-size.py
@@ -57,6 +57,6 @@ python3 .agents/skills/yomiyasu/scripts/yomiyasu_lint.py <file>
 git diff --check
 ```
 
-新規ファイルも Git の追跡対象へ追加してから検査します。検討基準の警告は失敗ではありませんが、分けるか維持するかを意味単位で判断してください。旧パスとanchorを実際に確認し、移動前後の対応で根拠や失敗記録が失われていないことも読みます。
+Add new files to Git tracking before checking. A warning from the review criteria is not a failure, but decide by meaning units whether to split or keep. Confirm old paths and anchors in practice, and read the before/after correspondence to make sure evidence and failure records were not lost.
 
-AGENTSとSKILLを改訂したら、スキル表と `.claude/skills/document-structure` のリンクも確認します。入口、本文、旧リンク、全条件と証拠の保持、サイズと例外、リンク、文字範囲、読みやすさが揃って完了です。
+After revising AGENTS or a SKILL, also check the skill table and the `.claude/skills/document-structure` link. Completion means the entry points, body, old links, retention of all conditions and evidence, size and exceptions, links, character range and readability are all in place.

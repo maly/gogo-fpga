@@ -1,50 +1,50 @@
 ---
 name: vendor-update
-description: 午後のFPGA の依存（vendor/ と third_party/ の submodule、emsdk、GitHub Actions、npm、fixture 用の pip パッケージ）を追加・更新するときや、Dependabot の PR、「固定版の更新確認」で見つかった更新を確かめるときに使う。変更履歴をすべて読み、採否、ライセンス、ビルドの再現性、仮想 USB と E2E の回帰を更新前後で比べる。
+description: Use when adding or updating 午後のFPGA dependencies (vendor/ and third_party/ submodules, emsdk, GitHub Actions, npm, fixture pip packages) or when reviewing Dependabot PRs and updates found by the "fixed version update check". Read all change history, and compare adoption, licenses, build reproducibility and virtual USB/E2E regressions before and after the update.
 ---
 
-# vendor-update（依存関係の更新）
+# vendor-update (dependency updates)
 
-依存を追加・更新するときは、対象の変更履歴とライセンスを確認し、更新前後の結果を比べます。Dependabot が作成した PR と「固定版の更新確認」で見つかった更新も同じ手順で確認してから、人間がマージします。
+When adding or updating a dependency, review the target's change history and license, and compare results before and after. Dependabot PRs and updates found by the "fixed version update check" (固定版の更新確認) go through the same procedure before a human merges them.
 
-## 対象と変更履歴の参照先
+## Targets and where to find change history
 
-| 依存 | 現在値の確認方法 | 変更履歴の参照先 | 注意 |
+| Dependency | How to check the current value | Where to find change history | Notes |
 |---|---|---|---|
-| openFPGALoader | `git -C vendor/openFPGALoader describe --tags` | release と `git log <old>..<new> -- src/gowin.cpp src/gowin.hpp src/main.cpp src/board.hpp src/part.hpp src/ftdi*.cpp src/spiFlash.cpp CMakeLists.txt` | RESEARCH.md の行番号の引用と「高度な設定」の適用条件を照らし合わせ直す。ずれたら直す |
-| libusb | `git -C vendor/libusb describe --tags` | `ChangeLog` と `libusb/os/emscripten_webusb.cpp`、`libusb/os/events_posix.c` の差分 | WebUSB バックエンドと、共有メモリーの要否が変わっていないかを確かめる |
-| libftdi | `git -C vendor/libftdi rev-parse HEAD`（gitlink） | `.gitmodules` の URL と branch（既定は upstream の `HEAD`）の log と `ChangeLog` | Dependabot は `developer.intra2net.com` に接続できないため、「固定版の更新確認」が branch 先端を監視する。`git://` の URL を維持する |
-| zlib | `git -C vendor/zlib describe --tags` | `ChangeLog` | タグのオブジェクトではなく、commit の SHA を記録する |
-| emsdk / Emscripten | `git -C vendor/emsdk describe --tags --exact-match` | Emscripten の `ChangeLog.md`（間にある版をすべて）。JSPI、例外、pthread、`settings.js` の廃止・既定値の変更 | タグは版の順（`--sort=-v:refname`）で比べる。廃止された設定は外す（例: `WASM_BIGINT`） |
-| Yosys | `git -C vendor/yosys describe --tags --exact-match` | `CHANGELOG` と CMake、ABC 統合、Slang 無効時の依存 | v0.70 は CMake ビルド。ABC と必要な `libs/*` のみ初期化し、合成結果をネイティブ版と比較する |
-| nextpnr | `git -C vendor/nextpnr describe --tags --exact-match` | release と `git log <old>..<new> -- CMakeLists.txt cmake/BBAsm.cmake himbaechel/` | Gowin chipdb 生成、WASI の BBA import、外部 chipdb パスを確認し、native と WASI の配置配線 JSON を比較する |
-| Boost / Eigen | `RESEARCH.md` のアーカイブ固定値表 | 各 release notes とアーカイブに含まれる変更履歴 | Boost は WASI で必要な2 component のみを静的ビルドし、Eigen はヘッダーのみ参照する。両方の SHA-256 を確認する |
-| Apycula | `requirements-nextpnr.txt` | PyPI の release と Apycula の変更履歴 | 0.35 を先に試し、chipdb 生成または P&R が失敗した場合だけ、動作する最新の版へ切り替える。試行版とエラーを RESEARCH.md に記録する |
-| Pyodide / NumPy / msgspec | `package.json`、`package-lock.json`、Pyodide の `pyodide-lock.json` | Pyodide、NumPy、msgspec の release notes とライセンス | Pyodide は npm の exact pin とし、NumPy / msgspec の版と SHA-256 はロックファイルから導く。配布 asset の hash と native `gowin_pack` との `.fs` 一致を検証する |
-| wasi-sdk | `RESEARCH.md` の WASI SDK 固定値表 | [wasi-sdk releases](https://github.com/WebAssembly/wasi-sdk/releases) とリリースアセット | Linux x86_64 アーカイブの SHA-256 を確認し、wasi-libc の配布ライセンスも確認する |
-| yomiyasu | `git -C vendor/yomiyasu rev-parse HEAD` | https://github.com/nanaism/yomiyasu の commit と release | `.agents/skills/yomiyasu` のリンク先が残っていることを確かめる |
-| npm（`@playwright/test`） | `package.json` と `package-lock.json` | Playwright の release notes | Chromium の版が変わる。JSPI と WebUSB の動作を E2E で確かめる |
-| fixture 用 pip | `tests/fixtures/requirements.txt` | Apycula、yowasp-yosys、yowasp-nextpnr-himbaechel-gowin の release | nextpnr の wheel が指定する Apycula の版に合わせる。合わない版にすると 20K の `.fs` が作れない |
-| GitHub Actions | workflow の `uses:` にある commit SHA と `# vX.Y.Z` | 各 action の release。後続の major も確かめ、`runs.using` の Node.js がサポート対象か調べる | full commit SHA と `# vX.Y.Z` を併記する |
+| openFPGALoader | `git -C vendor/openFPGALoader describe --tags` | releases and `git log <old>..<new> -- src/gowin.cpp src/gowin.hpp src/main.cpp src/board.hpp src/part.hpp src/ftdi*.cpp src/spiFlash.cpp CMakeLists.txt` | Reconcile line-number citations in RESEARCH.md and the applicability conditions of 高度な設定 ("Advanced settings"). Fix any drift |
+| libusb | `git -C vendor/libusb describe --tags` | `ChangeLog` and the diffs of `libusb/os/emscripten_webusb.cpp`, `libusb/os/events_posix.c` | Confirm whether the WebUSB backend and the need for shared memory changed |
+| libftdi | `git -C vendor/libftdi rev-parse HEAD` (gitlink) | log and `ChangeLog` of the URL and branch in `.gitmodules` (default is upstream `HEAD`) | Dependabot cannot connect to `developer.intra2net.com`, so the update-check workflow monitors the branch tip. Keep the `git://` URL |
+| zlib | `git -C vendor/zlib describe --tags` | `ChangeLog` | Record the commit SHA, not the tag object |
+| emsdk / Emscripten | `git -C vendor/emsdk describe --tags --exact-match` | Emscripten `ChangeLog.md` (every version in between). JSPI, exceptions, pthread, removals and default changes in `settings.js` | Compare tags in version order (`--sort=-v:refname`). Remove obsolete settings (for example `WASM_BIGINT`) |
+| Yosys | `git -C vendor/yosys describe --tags --exact-match` | `CHANGELOG` and CMake, ABC integration, dependencies when Slang is disabled | v0.70 uses a CMake build. Initialize only ABC and the required `libs/*`, and compare synthesis results with the native build |
+| nextpnr | `git -C vendor/nextpnr describe --tags --exact-match` | releases and `git log <old>..<new> -- CMakeLists.txt cmake/BBAsm.cmake himbaechel/` | Check Gowin chipdb generation, WASI BBA import and external chipdb paths, and compare native and WASI place-and-route JSON |
+| Boost / Eigen | the archive pin table in `RESEARCH.md` | each release notes and the change history included in the archive | Statically build only the two Boost components needed for WASI, and include Eigen headers only. Verify SHA-256 of both |
+| Apycula | `requirements-nextpnr.txt` | PyPI releases and Apycula change history | Try 0.35 first and switch to the latest working version only if chipdb generation or P&R fails. Record tried versions and errors in RESEARCH.md |
+| Pyodide / NumPy / msgspec | `package.json`, `package-lock.json`, Pyodide `pyodide-lock.json` | release notes and licenses of Pyodide, NumPy and msgspec | Pin Pyodide exactly in npm and derive NumPy/msgspec versions and SHA-256 from the lock file. Verify distribution asset hashes and `.fs` agreement with native `gowin_pack` |
+| wasi-sdk | the WASI SDK pin table in `RESEARCH.md` | [wasi-sdk releases](https://github.com/WebAssembly/wasi-sdk/releases) and release assets | Verify SHA-256 of the Linux x86_64 archive and the wasi-libc distribution license |
+| yomiyasu | `git -C vendor/yomiyasu rev-parse HEAD` | commits and releases at https://github.com/nanaism/yomiyasu | Confirm that the link target of `.agents/skills/yomiyasu` still exists |
+| npm (`@playwright/test`) | `package.json` and `package-lock.json` | Playwright release notes | The Chromium version changes. Verify JSPI and WebUSB behavior with E2E |
+| fixture pip | `tests/fixtures/requirements.txt` | releases of Apycula, yowasp-yosys, yowasp-nextpnr-himbaechel-gowin | Match the Apycula version required by the nextpnr wheel. A mismatched version cannot build the 20K `.fs` |
+| GitHub Actions | the commit SHA and `# vX.Y.Z` in each workflow `uses:` | each action's releases. Check later majors too, and whether `runs.using` Node.js is still supported | Write both the full commit SHA and `# vX.Y.Z` |
 
-タグで固定した submodule（openFPGALoader、libusb、zlib、emsdk、Yosys、nextpnr）は Dependabot の対象外です。WASI SDK、Boost・Eigen のアーカイブ、Apycula も「固定版の更新確認」ワークフローで監視します。Apycula の hash lock は Dependabot pip 対象です。libftdi も取得元に接続できないため Dependabot の対象外とし、`.gitmodules` の URL と branch から求めた upstream 先端を同じワークフローが監視します。更新情報は Issue を使って共有する運用です。
+Tag-pinned submodules (openFPGALoader, libusb, zlib, emsdk, Yosys, nextpnr) are outside Dependabot's scope. The WASI SDK, Boost/Eigen archives and Apycula are also monitored by the update-check workflow. Apycula's hash lock is a Dependabot pip target. libftdi is also outside Dependabot because its source is unreachable, and the same workflow monitors the upstream tip derived from the URL and branch in `.gitmodules`. Update information is shared through Issues.
 
-## 更新手順
+## Update procedure
 
-1. 作業ブランチで、更新前の基準を記録します。`build-info.json` の WASM・`.mjs` の SHA-256 と大きさ（gzip 後も）、単体・仮想 USB・Playwright の件数と結果、仮想 USB での書き込み時間を残します。
-2. 更新する版の間にある変更履歴をすべて読みます。履歴が shallow clone に含まれない場合は必要な範囲を fetch するか、upstream の compare や release のページで補います。`.gitmodules` の `shallow = true` は維持します。
-3. 変更点を次の四つに分けて記録します。新機能は安定性、セキュリティ、速度の順に採否と理由を判断します。
-   - 破壊的な変更と、こちらで必要な対応
-   - セキュリティ修正と対象範囲
-   - 使える新機能と採否の理由（Emscripten の新しいオプションは「experiment-record」で比べる）
-   - ライセンスまたはライセンス条件の変更
-4. 更新します。submodule は `git -C vendor/<name> fetch --depth 1 origin <tag-or-commit>` の後に `git -C vendor/<name> checkout FETCH_HEAD` を使います。vendor のファイルは編集しません。
-5. 更新後に回帰テストを行い、更新前の基準と比べます。
-   - `scripts/build-wasm.sh` と `scripts/build-web.sh`。別の `BUILD_ROOT` で 2 回ビルドし、成果物の SHA-256 が一致すること
+1. On the working branch, record the baseline before updating. Keep SHA-256 and sizes (also after gzip) of the WASM and `.mjs` in `build-info.json`, the counts and results of unit, virtual USB and Playwright tests, and flashing time on virtual USB.
+2. Read all change history between the old and new versions. If the history is not in the shallow clone, fetch the needed range or use upstream compare or release pages. Keep `shallow = true` in `.gitmodules`.
+3. Classify changes into the following four groups. For new features, decide adoption and reasons in the order stability, security, speed.
+   - Breaking changes and the work they require here
+   - Security fixes and their scope
+   - Usable new features and the adoption decision (compare new Emscripten options with "experiment-record")
+   - License or license-term changes
+4. Update. For submodules, use `git -C vendor/<name> fetch --depth 1 origin <tag-or-commit>` and then `git -C vendor/<name> checkout FETCH_HEAD`. Do not edit files in vendor.
+5. Run regression tests after the update and compare with the baseline.
+   - `scripts/build-wasm.sh` and `scripts/build-web.sh`; build twice with different `BUILD_ROOT` and confirm the artifact SHA-256 values match
    - `node --test tests/web/*.test.mjs`
-   - Yosys・nextpnr の WASI/native 合成・配置配線比較と負の対照
-   - Pyodide 上の Apicula `gowin_pack` と native 版の `.fs` 比較、および asset hash 検証
-   - `WASM_BUILD_ROOT=build node --test --test-concurrency=1 tests/sim/*.test.mjs`（負の対照を含む）
+   - Yosys and nextpnr WASI/native synthesis and place-and-route comparison with negative controls
+   - Apicula `gowin_pack` on Pyodide versus native `.fs`, and asset hash verification
+   - `WASM_BUILD_ROOT=build node --test --test-concurrency=1 tests/sim/*.test.mjs` (including negative controls)
    - `npx playwright test`
-   - WASM の大きさと、仮想 USB での書き込み時間
-6. `RESEARCH.md` の依存関係の表を更新します。PR 本文に、依存ごとの旧版 → 新版、変更履歴のリンク、四分類の記録、回帰テストの比較結果を書きます。実機では試していないことも書きます。
+   - WASM size and flashing time on virtual USB
+6. Update the dependency table in `RESEARCH.md`. In the Pull Request body, write old → new per dependency, changelog links, the four-way classification record and the regression comparison. Also state that it was not tried on real hardware.

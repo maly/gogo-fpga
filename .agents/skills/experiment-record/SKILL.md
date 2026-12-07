@@ -1,35 +1,35 @@
 ---
 name: experiment-record
-description: 午後のFPGA で実験・測定・比較（Emscripten のビルドオプション、仮想 USB での書き込み時間、WASM の大きさ、依存の更新前後の比較など）を計画・実行・記録するときに使う。条件・手順・生の値・結論・失敗した試行を docs/experiments/ に残し、別の人が再実行できるようにする。
+description: Use when planning, running or recording experiments, measurements and comparisons in 午後のFPGA (Emscripten build options, flashing time on virtual USB, WASM size, before/after dependency updates and similar). Keep conditions, procedure, raw values, conclusions and failed trials in docs/experiments/ so another person can rerun them.
 ---
 
-# experiment-record（実験の記録）
+# experiment-record (recording experiments)
 
-実験の結果は、後から経緯を追え、別の人が同じ条件で再実行できる形でリポジトリに残します。PR 本文や VM 上のファイルだけに残しません。
+Leave experiment results in the repository in a form that lets later readers trace the history and rerun the same conditions. Do not leave them only in a Pull Request body or in files on a VM.
 
-## 手順
+## Procedure
 
-1. 計画: `references/record-template.md` を `docs/experiments/S<番号><英字>-<short>.md` に写します。目的、仮説、変える条件と変えない条件、採否の基準、繰り返しの回数を先に書きます。採否の基準は数値で決め、結果を見てから変えません。繰り返しは 5 回以上を基本とし、中央値と最小・最大を出します。
-2. 基準の固定: 基準の commit、ホストの OS と CPU 数とメモリー、`git submodule status`、`BUILD_ROOT` などの出力先、成果物を作り直したか使い回したかを書きます。ツールの版は、実際に使われたバイナリから取ります（`emcc --version`、`node --version`、Playwright の Chromium の版、Autotools の各コマンドの `--version`）。比べる成果物の SHA-256 を記録します。`build-info.json` がある場合は、その記載とも照合します。
-3. 計測器の検証: 本番の前に、計測器が正しく反応するかを確かめます。同じ条件で 2 回測って差を見る（A/A 試行）、読み戻しを壊した負の対照で失敗が出ることを見る、などを行って記録します。
-4. 実行: 実行に使うスクリプトは `scripts/` や `tests/` などリポジトリ内に置きます。条件の選択は CLI 引数で受け取り、既存の出力や CSV があれば上書きせずに止めます。候補は 1 回ごとに交互に実行し、順番の影響を避けます。重い実験は CI に載せません。実行中の試行が使っているスクリプトは編集しません。コマンドと環境変数は、記録にそのまま書きます。
-5. 記録: 人が読む要約は Markdown に、生の値は同じ名前の `.csv` に書きます（列は `assets/results-template.csv`）。捨てた試行も理由と一緒に残します。大きなログはコミットせず、再生成の方法と SHA-256 を書きます。CSV は 1 ファイル 1 MB までを目安にします。
-6. 反映: `docs/experiments/README.md` の一覧に 1 行足し、結論を `RESEARCH.md` の該当する節に反映します。以前の記述を正すときは、消さずに訂正の経緯を書きます。PR 本文には記録へのリンクを書きます。日本語の文章は yomiyasu の lint を通します。
+1. Plan: copy `references/record-template.md` to `docs/experiments/S<number><letter>-<short>.md`. Write the purpose, hypothesis, conditions to change and to keep, acceptance criteria and repeat count first. Decide acceptance criteria numerically and do not change them after seeing results. Use at least 5 repeats by default and report the median and minimum/maximum.
+2. Pin the baseline: write the baseline commit, host OS, CPU count and memory, `git submodule status`, output locations such as `BUILD_ROOT`, and whether artifacts were rebuilt or reused. Take tool versions from the binaries actually used (`emcc --version`, `node --version`, the Playwright Chromium version, `--version` of each Autotools command). Record SHA-256 of the compared artifacts. If `build-info.json` exists, cross-check against it too.
+3. Validate the instrument: before the real run, confirm that the instrument responds correctly. Measure twice under the same conditions and look at the difference (A/A trial), or check that a negative control with a broken readback fails, and record it.
+4. Run: keep the scripts used for the run inside the repository, such as in `scripts/` or `tests/`. Take condition choices as CLI arguments, and stop instead of overwriting existing output or CSV. Run candidates alternately on each repetition to avoid order effects. Do not put heavy experiments on CI. Do not edit the scripts used by a running trial. Write commands and environment variables verbatim in the record.
+5. Record: write the human-readable summary in Markdown and raw values in a same-named `.csv` (columns per `assets/results-template.csv`). Keep discarded trials with their reasons too. Do not commit large logs; write how to regenerate them and their SHA-256. Aim to keep each CSV under 1 MB.
+6. Integrate: add one line to the list in `docs/experiments/README.md` and reflect conclusions in the matching section of `RESEARCH.md`. When correcting an earlier statement, do not delete it; write the history of the correction. Link the record in the Pull Request body. Run Japanese prose through the yomiyasu lint.
 
-## 提出前の確認
+## Checks before submitting
 
-- [ ] 採否の基準を、結果を見る前に書いた
-- [ ] 版は、実際に使われたバイナリから取った
-- [ ] 測った WASM の SHA-256 が、記録した commit から作ったものと一致する
-- [ ] 計測器の検証を行い、値が 0 や全条件で同じになっていないか確かめた
-- [ ] 試験が対象の機能を実際に動かしている（ログで確かめた）
-- [ ] 判定に使う行や値が、負の対照では出ないことを確かめた
-- [ ] 実行ログのエラーと警告を読んだ（成功の判定だけで済ませていない）
-- [ ] 改善だけでなく、劣化しうる指標（大きさ、起動時間、メモリー、ビルドの時間）も測った
-- [ ] 絶対値を書いた（相対値だけにしていない）
-- [ ] 仮想デバイスでの値は、実機の値ではないと明記した
-- [ ] 失敗・中止した試行と、その理由を残した
-- [ ] 根拠に VM や個人環境のパスを書いていない
-- [ ] 一覧と RESEARCH.md を更新した
+- [ ] Acceptance criteria were written before seeing results
+- [ ] Versions were taken from the binaries actually used
+- [ ] SHA-256 of the measured WASM matches what was built from the recorded commit
+- [ ] The instrument was validated, and values were not 0 or identical across all conditions
+- [ ] The trial actually exercised the target feature (confirmed in the log)
+- [ ] The lines or values used for the judgment do not appear in the negative control
+- [ ] Errors and warnings in the run log were read (not just the success verdict)
+- [ ] Metrics that can regress (size, startup time, memory, build time) were measured, not only improvements
+- [ ] Absolute values were written (not relative values only)
+- [ ] Values from virtual devices are marked as not real-hardware values
+- [ ] Failed and aborted trials and their reasons were kept
+- [ ] Evidence does not use VM or personal-environment paths
+- [ ] The list and RESEARCH.md were updated
 
-落とし穴の実例と根拠は `references/pitfalls.md` にあります。
+Real examples of pitfalls and their evidence are in `references/pitfalls.md`.
