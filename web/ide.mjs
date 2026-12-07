@@ -861,7 +861,7 @@ export function initializeIde({
         snapshotHash: hash,
       });
       if (version !== formalVersion) return;
-      const kindLabel = FORMAL_KIND_LABELS[outcome.kind] ?? outcome.kind;
+      const kindLabel = t(FORMAL_KIND_LABELS[outcome.kind] ?? outcome.kind);
       gradingRun.notRun = ["no-targets", "unavailable", "cancelled"].includes(outcome.kind);
       formalStatus.dataset.outcome =
         outcome.kind === "bounded-pass" || outcome.kind === "proved" || outcome.kind === "covered"

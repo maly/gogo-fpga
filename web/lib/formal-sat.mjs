@@ -1,5 +1,6 @@
 import { validatePath } from "./project.mjs";
 import { NoFormalTargetsError, validateFormalProperties } from "./formal-properties.mjs";
+import { t } from "./i18n.mjs";
 
 const prefix = "__formal/";
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -86,7 +87,11 @@ export async function runSatFormal({ execute, clock = null, edge = "posedge", ..
   };
   try {
     const prepared = await run("prepare");
-    if (prepared.exitCode !== 0) throw new Error("Formal preparation failed");
+    if (prepared.exitCode !== 0) {
+      const detail = `${prepared.stdout}\n${prepared.stderr}`.split("\n")
+        .map((line) => line.trim()).filter(Boolean).slice(-5).join(" ").slice(0, 500);
+      throw new Error(t("formal.sat.prepareFailed", { detail: detail ? ` ${detail}` : "" }));
+    }
     inventory = validateFormalProperties(
       JSON.parse(fileText(prepared, "before.json")), JSON.parse(fileText(prepared, "after.json")),
       { top: config.top, mode: config.mode ?? "bmc", clock, edge },
