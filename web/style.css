@@ -1223,8 +1223,8 @@ label:has(input[type="checkbox"]), label:has(input[type="radio"]) { min-height: 
 .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .brand .project-title { display: none; }
 .publication-information { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; font-size: 0.8rem; color: #475467; }
-.language-picker { display: inline-flex; align-items: baseline; gap: 0.4rem; }
-.language-picker select { width: auto; }
+.language-picker { display: flex; align-items: center; gap: 0.4rem; margin: 0.75rem 0; }
+.language-picker select { width: auto; max-width: 100%; }
 .publication-information a { text-underline-offset: 0.2em; }
 .publication-information a:hover { text-decoration-thickness: 2px; }
 #publication-version { font-variant-numeric: tabular-nums; }

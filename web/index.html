@@ -44,14 +44,6 @@
             <nav class="publication-information" data-i18n-aria-label="publication.aria" aria-label="公開情報と使い方">
               <span id="publication-version" data-i18n="publication.development">開発版</span>
               <a href="https://deepwiki.com/uist1idrju3i/gogo-fpga" target="_blank" rel="noopener noreferrer" data-i18n="publication.deepwiki">仕組みを読む · DeepWiki</a>
-              <label class="language-picker" for="ui-language">
-                <span data-i18n="language.label">言語</span>
-                <select id="ui-language">
-                  <option value="ja">日本語</option>
-                  <option value="en">English</option>
-                  <option value="cs">Čeština</option>
-                </select>
-              </label>
             </nav>
           </div>
           <div class="header-controls">
@@ -381,6 +373,13 @@
                 <dt data-i18n="board.writeTarget">書き込み先</dt>
                 <dd id="board-target">SRAM</dd>
               </dl>
+              <label class="language-picker" for="ui-language">
+                <select id="ui-language" data-i18n-aria-label="language.label" aria-label="言語">
+                  <option value="ja">日本語</option>
+                  <option value="en">English</option>
+                  <option value="cs">Čeština</option>
+                </select>
+              </label>
               <p
                 id="board-constraint-warning"
                 class="caution"
