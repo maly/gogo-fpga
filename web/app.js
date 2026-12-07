@@ -20,6 +20,16 @@ import { initializeWorkspaceUI } from "./lib/workspace-ui.mjs";
 import { initializeOpenRouterUI } from "./lib/openrouter-ui.mjs";
 import { initializePublicationInfo } from "./lib/publication-info.mjs";
 import { createProposalEditor, initializeAiChatUI } from "./lib/ai-chat-ui.bundle.mjs";
+import { applyTranslations, getLanguage, loadDictionaries, setLanguage } from "./lib/i18n.mjs";
+
+await loadDictionaries();
+applyTranslations();
+const languageSelect = document.querySelector("#ui-language");
+languageSelect.value = getLanguage();
+languageSelect.addEventListener("change", () => {
+  setLanguage(languageSelect.value);
+  location.reload();
+});
 
 const form = document.querySelector("#program-form");
 void initializePublicationInfo(document.querySelector("#publication-version"));

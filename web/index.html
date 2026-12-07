@@ -17,42 +17,49 @@
         <header class="ide-header">
           <div class="brand">
             <h1>午後のFPGA</h1>
-            <p class="project-title">プロジェクト: <strong id="project-name">読み込み中</strong></p>
+            <p class="project-title"><span data-i18n="project.label">プロジェクト:</span> <strong id="project-name" data-i18n="common.loading">読み込み中</strong></p>
             <div class="project-toolbar">
               <label for="project-select">
-                <span>切り替え</span>
-                <select id="project-select" aria-label="プロジェクトを切り替える"></select>
+                <span data-i18n="project.switch">切り替え</span>
+                <select id="project-select" data-i18n-aria-label="project.switchAria" aria-label="プロジェクトを切り替える"></select>
               </label>
-              <button id="new-project-button" type="button" class="secondary">
+              <button id="new-project-button" type="button" class="secondary" data-i18n="project.new">
                 新しいプロジェクト
               </button>
-              <button id="delete-project-button" type="button" class="secondary danger" aria-label="プロジェクトを削除" disabled>
+              <button id="delete-project-button" type="button" class="secondary danger" data-i18n="project.delete" data-i18n-aria-label="project.delete" aria-label="プロジェクトを削除" disabled>
                 プロジェクトを削除
               </button>
             </div>
             <p id="project-action-status" role="status" aria-live="polite"></p>
             <details id="licenses" class="license-information">
-              <summary>ライセンス</summary>
-              <p>使用するツールと依存ライブラリーの許諾条件を確認できます。</p>
+              <summary data-i18n="licenses.summary">ライセンス</summary>
+              <p data-i18n="licenses.intro">使用するツールと依存ライブラリーの許諾条件を確認できます。</p>
               <ul>
-                <li><a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">第三者のライセンス一覧</a></li>
+                <li><a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener" data-i18n="licenses.thirdParty">第三者のライセンス一覧</a></li>
                 <li><a href="./licenses/iverilog-COPYING" target="_blank" rel="noopener">Icarus Verilog（GPL-2.0-or-later）</a></li>
                 <li><a href="./licenses/surfer-LICENSE-EUPL-1.2.txt" target="_blank" rel="noopener">Surfer（EUPL-1.2）</a></li>
-                <li><a href="./surfer/licenses/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Surfer の依存ライブラリー</a></li>
+                <li><a href="./surfer/licenses/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener" data-i18n="licenses.surferDependencies">Surfer の依存ライブラリー</a></li>
               </ul>
             </details>
-            <nav class="publication-information" aria-label="公開情報と使い方">
+            <nav class="publication-information" data-i18n-aria-label="publication.aria" aria-label="公開情報と使い方">
               <span id="publication-version">開発版</span>
-              <a href="https://deepwiki.com/uist1idrju3i/gogo-fpga" target="_blank" rel="noopener noreferrer">仕組みを読む · DeepWiki</a>
+              <a href="https://deepwiki.com/uist1idrju3i/gogo-fpga" target="_blank" rel="noopener noreferrer" data-i18n="publication.deepwiki">仕組みを読む · DeepWiki</a>
             </nav>
           </div>
           <div class="header-controls">
+            <label class="board-picker" for="ui-language">
+              <span data-i18n="language.label">言語</span>
+              <select id="ui-language">
+                <option value="ja">日本語</option>
+                <option value="en">English</option>
+              </select>
+            </label>
             <label class="board-picker" for="board-select">
-              <span>ボード</span>
+              <span data-i18n="board.label">ボード</span>
               <select id="board-select" name="board" required></select>
             </label>
             <label id="vhdl-standard-control" class="board-picker" for="vhdl-standard" hidden>
-              <span>VHDL 標準</span>
+              <span data-i18n="vhdl.standard">VHDL 標準</span>
               <select id="vhdl-standard">
                 <option value="2008">2008</option>
                 <option value="2019">2019</option>
@@ -60,7 +67,7 @@
             </label>
             <div class="header-actions">
               <div class="synthesis-control">
-                <button id="synthesis-button" type="button" disabled>
+                <button id="synthesis-button" type="button" disabled data-i18n="action.synthesize">
                   合成・配置配線
                 </button>
                 <p id="synthesis-stage" role="status" aria-live="polite"></p>
@@ -68,20 +75,22 @@
                 <p id="synthesis-asset-size" role="status" aria-live="polite" aria-atomic="true"></p>
               </div>
               <div class="synthesis-control">
-                <button id="simulation-button" class="secondary" type="button" disabled>シミュレーション</button>
+                <button id="simulation-button" class="secondary" type="button" disabled data-i18n="action.simulate">シミュレーション</button>
                 <p id="simulation-status" role="status" aria-live="polite" data-outcome=""></p>
                 <p id="simulation-reason" class="simulation-reason"></p>
               </div>
               <div class="synthesis-control">
-                <button id="formal-button" class="secondary" type="button" disabled>形式検証</button>
+                <button id="formal-button" class="secondary" type="button" disabled data-i18n="action.formal">形式検証</button>
                 <p id="formal-status" role="status" aria-live="polite" data-outcome=""></p>
                 <p id="formal-reason" class="simulation-reason"></p>
               </div>
-              <button id="program-button" type="submit" disabled>書き込む</button>
+              <button id="program-button" type="submit" disabled data-i18n="action.program">書き込む</button>
               <button
                 id="toggle-files-pane"
                 class="mobile-pane-toggle secondary"
                 type="button"
+                data-i18n="pane.files"
+                data-i18n-aria-label="pane.filesAria"
                 aria-label="ファイル一覧を開く"
                 aria-controls="files-pane"
                 aria-expanded="false"
@@ -90,22 +99,24 @@
                 id="toggle-board-pane"
                 class="mobile-pane-toggle secondary"
                 type="button"
+                data-i18n="pane.board"
+                data-i18n-aria-label="pane.boardAria"
                 aria-label="ボードと書き込みを開く"
                 aria-controls="board-pane"
                 aria-expanded="false"
               >ボードと書き込み</button>
             </div>
           </div>
-          <ol id="workflow-bar" aria-label="設計の手順" aria-live="polite" aria-atomic="true">
-            <li>編集 <span data-workflow-step>未実行</span></li>
-            <li>合成 <span data-workflow-step>未実行</span></li>
-            <li>検証 <span data-workflow-step>未実行</span></li>
-            <li>書き込み <span data-workflow-step>未実行</span></li>
+          <ol id="workflow-bar" data-i18n-aria-label="workflow.aria" aria-label="設計の手順" aria-live="polite" aria-atomic="true">
+            <li><span data-i18n="workflow.edit">編集</span> <span data-workflow-step>未実行</span></li>
+            <li><span data-i18n="workflow.synthesize">合成</span> <span data-workflow-step>未実行</span></li>
+            <li><span data-i18n="workflow.verify">検証</span> <span data-workflow-step>未実行</span></li>
+            <li><span data-i18n="workflow.write">書き込み</span> <span data-workflow-step>未実行</span></li>
           </ol>
-          <p id="workflow-guidance" role="status" aria-live="polite">HDLを編集して、合成・配置配線を実行してください。</p>
+          <p id="workflow-guidance" role="status" aria-live="polite" data-i18n="workflow.guidance">HDLを編集して、合成・配置配線を実行してください。</p>
           <section class="support-status" aria-labelledby="support-heading">
-            <h2 id="support-heading">ブラウザーの確認</h2>
-            <p id="support-status" role="status" aria-live="polite">
+            <h2 id="support-heading" data-i18n="support.heading">ブラウザーの確認</h2>
+            <p id="support-status" role="status" aria-live="polite" data-i18n="support.checking">
               ブラウザーの機能を確認します。
             </p>
           </section>
@@ -114,97 +125,99 @@
         <div class="ide-layout">
           <aside id="files-pane" class="ide-sidebar files-pane" aria-labelledby="files-heading">
             <div class="pane-heading">
-              <h2 id="files-heading">ファイル</h2>
-              <span id="project-status" role="status" aria-live="polite">プロジェクトを読み込み中です。</span>
+              <h2 id="files-heading" data-i18n="files.heading">ファイル</h2>
+              <span id="project-status" role="status" aria-live="polite" data-i18n="files.loadingProject">プロジェクトを読み込み中です。</span>
               <button
                 id="close-files-pane"
                 class="pane-close"
                 type="button"
+                data-i18n="common.close"
+                data-i18n-aria-label="files.closeAria"
                 aria-label="ファイルペインを閉じる"
               >閉じる</button>
             </div>
-            <ul id="file-list" class="file-list" aria-label="プロジェクトのファイル"></ul>
+            <ul id="file-list" class="file-list" data-i18n-aria-label="files.listAria" aria-label="プロジェクトのファイル"></ul>
             <p id="fs-file-info" class="fs-file-info" role="status" aria-live="polite" hidden></p>
             <div class="file-actions">
-              <button id="add-file-button" type="button">ファイル追加</button>
-              <button id="rename-file-button" type="button" class="secondary" disabled>名前変更</button>
-              <button id="delete-file-button" type="button" class="secondary danger" disabled>削除</button>
+              <button id="add-file-button" type="button" data-i18n="files.add">ファイル追加</button>
+              <button id="rename-file-button" type="button" class="secondary" data-i18n="files.rename" disabled>名前変更</button>
+              <button id="delete-file-button" type="button" class="secondary danger" data-i18n="common.delete" disabled>削除</button>
             </div>
             <details id="library-selector" class="library-selector">
-              <summary>HDL ライブラリー・CPU</summary>
-              <p data-library-status role="status" aria-live="polite">固定版のカタログを読み込みます。</p>
-              <ul data-library-list class="library-list" aria-label="ライブラリーと CPU の候補"></ul>
+              <summary data-i18n="library.summary">HDL ライブラリー・CPU</summary>
+              <p data-library-status role="status" aria-live="polite" data-i18n="library.loading">固定版のカタログを読み込みます。</p>
+              <ul data-library-list class="library-list" data-i18n-aria-label="library.listAria" aria-label="ライブラリーと CPU の候補"></ul>
             </details>
             <section class="simulation-settings" aria-labelledby="simulation-settings-heading">
-              <h3 id="simulation-settings-heading">シミュレーション設定</h3>
+              <h3 id="simulation-settings-heading" data-i18n="simulation.settings">シミュレーション設定</h3>
               <label class="field" for="simulation-top">
-                <span>トップモジュール</span>
+                <span data-i18n="simulation.top">トップモジュール</span>
                 <input id="simulation-top" type="text" value="top_tb" />
               </label>
               <fieldset>
-                <legend>対象 Verilog ファイル</legend>
+                <legend data-i18n="simulation.files">対象 Verilog ファイル</legend>
                 <div id="simulation-files"></div>
               </fieldset>
               <label class="field" for="simulation-time-limit">
-                <span>時間上限（秒）</span>
+                <span data-i18n="timeLimit.seconds">時間上限（秒）</span>
                 <input id="simulation-time-limit" type="number" min="1" max="120" value="10" />
               </label>
             </section>
             <section class="simulation-settings" aria-labelledby="formal-settings-heading">
-              <h3 id="formal-settings-heading">形式検証設定</h3>
+              <h3 id="formal-settings-heading" data-i18n="formal.settings">形式検証設定</h3>
               <label class="field" for="formal-engine">
-                <span>エンジン</span>
+                <span data-i18n="formal.engine">エンジン</span>
                 <select id="formal-engine">
                   <option value="yosys-sat">Yosys SAT</option>
                   <option value="smtbmc">SBY / SMTBMC</option>
                 </select>
               </label>
               <label class="field" for="formal-solver" id="formal-solver-field">
-                <span>ソルバー</span>
+                <span data-i18n="formal.solver">ソルバー</span>
                 <select id="formal-solver"></select>
               </label>
               <label class="field" for="formal-mode">
-                <span>モード</span>
+                <span data-i18n="formal.mode">モード</span>
                 <select id="formal-mode">
-                  <option value="bmc">bmc（境界付き）</option>
-                  <option value="prove">prove（証明）</option>
-                  <option value="cover">cover（到達性）</option>
+                  <option value="bmc" data-i18n="formal.modeBmc">bmc（境界付き）</option>
+                  <option value="prove" data-i18n="formal.modeProve">prove（証明）</option>
+                  <option value="cover" data-i18n="formal.modeCover">cover（到達性）</option>
                 </select>
               </label>
               <label class="field" for="formal-depth">
-                <span>深さ</span>
+                <span data-i18n="formal.depth">深さ</span>
                 <input id="formal-depth" type="number" min="1" max="1000" value="20" />
               </label>
               <label class="field" for="formal-timeout">
-                <span>時間上限（秒）</span>
+                <span data-i18n="timeLimit.seconds">時間上限（秒）</span>
                 <input id="formal-timeout" type="number" min="1" max="300" value="30" />
               </label>
               <label class="field" for="formal-top">
-                <span>トップモジュール</span>
+                <span data-i18n="simulation.top">トップモジュール</span>
                 <input id="formal-top" type="text" value="top" />
               </label>
               <label class="field" for="formal-clock">
-                <span>クロック（空欄なら組合せのみ）</span>
+                <span data-i18n="formal.clock">クロック（空欄なら組合せのみ）</span>
                 <input id="formal-clock" type="text" placeholder="clk" />
               </label>
               <label class="field" for="formal-edge">
-                <span>クロック極性</span>
+                <span data-i18n="formal.edge">クロック極性</span>
                 <select id="formal-edge">
                   <option value="posedge">posedge</option>
                   <option value="negedge">negedge</option>
                 </select>
               </label>
               <fieldset>
-                <legend>対象 HDL ファイル</legend>
+                <legend data-i18n="formal.files">対象 HDL ファイル</legend>
                 <div id="formal-files"></div>
               </fieldset>
               <p id="formal-files-note" class="simulation-reason"></p>
             </section>
             <div class="project-archive-actions">
-              <button id="export-project-button" type="button" class="secondary">
+              <button id="export-project-button" type="button" class="secondary" data-i18n="project.export">
                 zip で書き出す
               </button>
-              <button id="import-project-button" type="button" class="secondary">
+              <button id="import-project-button" type="button" class="secondary" data-i18n="project.import">
                 zip から読み込む
               </button>
               <input id="project-zip-input" type="file" accept=".zip,application/zip" hidden />
@@ -213,40 +226,41 @@
 
           <section class="editor-pane" aria-labelledby="editor-heading">
             <section id="welcome-card" class="welcome-card" aria-labelledby="welcome-heading" hidden>
-              <div class="pane-heading"><h2 id="welcome-heading">Lチカから始める</h2><button id="welcome-dismiss" type="button" class="secondary">案内を閉じる</button></div>
+              <div class="pane-heading"><h2 id="welcome-heading" data-i18n="welcome.heading">Lチカから始める</h2><button id="welcome-dismiss" type="button" class="secondary" data-i18n="welcome.dismiss">案内を閉じる</button></div>
               <p id="welcome-support" role="status" aria-live="polite"></p>
               <details id="welcome-details" open>
-                <summary>ボードとLチカの手順</summary>
+                <summary data-i18n="welcome.summary">ボードとLチカの手順</summary>
               <div class="welcome-actions">
-                <label for="welcome-board">ボード <select id="welcome-board"></select></label>
-                <button id="welcome-start" type="button" class="secondary" disabled>Lチカのテンプレートで始める</button>
+                <label for="welcome-board"><span data-i18n="board.label">ボード</span> <select id="welcome-board"></select></label>
+                <button id="welcome-start" type="button" class="secondary" data-i18n="welcome.start" disabled>Lチカのテンプレートで始める</button>
               </div>
               <ol class="welcome-checklist">
-                <li><label><input id="welcome-built" type="checkbox" disabled />合成</label></li>
-                <li><label><input id="welcome-written" type="checkbox" disabled />書き込み</label></li>
-                <li><label><input id="welcome-led" type="checkbox" />LEDが点滅するか確かめる</label></li>
+                <li><label><input id="welcome-built" type="checkbox" disabled /> <span data-i18n="welcome.checkSynthesis">合成</span></label></li>
+                <li><label><input id="welcome-written" type="checkbox" disabled /> <span data-i18n="welcome.checkFlashing">書き込み</span></label></li>
+                <li><label><input id="welcome-led" type="checkbox" /> <span data-i18n="welcome.checkLed">LEDが点滅するか確かめる</span></label></li>
               </ol>
-              <p class="field-hint">LEDの確認は実機を見て行ってください。自動では確認できません。</p>
+              <p class="field-hint" data-i18n="welcome.ledHint">LEDの確認は実機を見て行ってください。自動では確認できません。</p>
               </details>
             </section>
             <div class="editor-heading">
-              <h2 id="editor-heading">エディター</h2>
-              <span>変更はこのブラウザーの OPFS に保存されます。</span>
+              <h2 id="editor-heading" data-i18n="editor.heading">エディター</h2>
+              <span data-i18n="editor.saveHint">変更はこのブラウザーの OPFS に保存されます。</span>
             </div>
             <section id="build-summary" class="build-summary" aria-labelledby="build-summary-heading" hidden>
-              <h2 id="build-summary-heading">ビルド結果</h2>
+              <h2 id="build-summary-heading" data-i18n="build.heading">ビルド結果</h2>
               <p id="build-summary-freshness" role="status" aria-live="polite"></p>
               <dl id="build-summary-metrics"></dl>
-              <button id="build-summary-problems" type="button" class="secondary">問題を開く</button>
+              <button id="build-summary-problems" type="button" class="secondary" data-i18n="build.openProblems">問題を開く</button>
             </section>
-            <div id="editor-tabs" class="editor-tabs" role="tablist" aria-label="開いているファイル"></div>
+            <div id="editor-tabs" class="editor-tabs" role="tablist" data-i18n-aria-label="editor.openFilesAria" aria-label="開いているファイル"></div>
             <div
               id="editor-mount"
               class="editor-mount"
+              data-i18n-aria-label="editor.mountAria"
               aria-label="HDL ソースの編集"
             ></div>
             <div class="bottom-pane">
-              <div class="bottom-tabs" role="tablist" aria-label="下部パネル">
+              <div class="bottom-tabs" role="tablist" data-i18n-aria-label="editor.tabsAria" aria-label="下部パネル">
                 <button
                   id="bottom-tab-log"
                   type="button"
@@ -254,6 +268,7 @@
                   data-bottom-tab="log"
                   aria-selected="true"
                   aria-controls="bottom-panel-log"
+                  data-i18n="bottom.log"
                 >ログ</button>
                 <button
                   id="bottom-tab-problems"
@@ -263,6 +278,7 @@
                   aria-selected="false"
                   aria-controls="bottom-panel-problems"
                   tabindex="-1"
+                  data-i18n="bottom.problems"
                 >問題</button>
                 <button
                   id="bottom-tab-artifacts"
@@ -272,6 +288,7 @@
                   aria-selected="false"
                   aria-controls="bottom-panel-artifacts"
                   tabindex="-1"
+                  data-i18n="bottom.artifacts"
                 >成果物</button>
                 <button
                   id="bottom-tab-waveform"
@@ -281,6 +298,7 @@
                   aria-selected="false"
                   aria-controls="bottom-panel-waveform"
                   tabindex="-1"
+                  data-i18n="bottom.waveform"
                 >波形</button>
               </div>
               <section
@@ -300,7 +318,7 @@
                 aria-labelledby="bottom-tab-problems"
                 hidden
               >
-                <p id="problem-empty">問題はありません</p>
+                <p id="problem-empty" data-i18n="problems.empty">問題はありません</p>
                 <ul id="problem-list" class="problem-list"></ul>
               </section>
               <section
@@ -311,12 +329,12 @@
                 aria-labelledby="bottom-tab-artifacts"
                 hidden
               >
-                <p>成果物はまだありません。</p>
+                <p data-i18n="artifacts.empty">成果物はまだありません。</p>
                 <p id="download-result" hidden>
-                  <a id="dump-download" download>読み出したデータを保存</a>
+                  <a id="dump-download" download data-i18n="artifacts.saveDump">読み出したデータを保存</a>
                 </p>
                 <p id="wave-download" hidden>
-                  <a id="wave-download-link" download="wave.vcd">wave.vcd を保存</a>
+                  <a id="wave-download-link" download="wave.vcd" data-i18n="artifacts.saveWave">wave.vcd を保存</a>
                 </p>
               </section>
               <section
@@ -328,7 +346,7 @@
                 hidden
               >
                 <label id="waveform-file-field" class="field" for="waveform-file" hidden>
-                  <span>表示・保存する VCD</span>
+                  <span data-i18n="simulation.vcd">表示・保存する VCD</span>
                   <select id="waveform-file"></select>
                 </label>
                 <p id="waveform-status" role="status" aria-live="polite"></p>
@@ -340,11 +358,13 @@
           <aside id="board-pane" class="ide-sidebar board-pane" aria-labelledby="board-heading">
             <section class="board-information" aria-labelledby="board-heading">
               <div class="pane-heading">
-                <h2 id="board-heading">ボード情報</h2>
+                <h2 id="board-heading" data-i18n="board.heading">ボード情報</h2>
                 <button
                   id="close-board-pane"
                   class="pane-close"
                   type="button"
+                  data-i18n="common.close"
+                  data-i18n-aria-label="board.closeAria"
                   aria-label="書き込みペインを閉じる"
                 >閉じる</button>
               </div>
@@ -353,7 +373,7 @@
                 <dd id="board-fpga">—</dd>
                 <dt>IDCODE</dt>
                 <dd id="board-idcode">—</dd>
-                <dt>書き込み先</dt>
+                <dt data-i18n="board.writeTarget">書き込み先</dt>
                 <dd id="board-target">SRAM</dd>
               </dl>
               <p
@@ -363,18 +383,18 @@
                 aria-live="polite"
                 hidden
               ></p>
-              <button id="repair-constraints" type="button" class="secondary" hidden>選択したボードの clk / led 用制約を生成する</button>
-              <p id="repair-constraints-hint" class="field-hint" hidden>元の制約は .bak.txt として残します。既存のテンプレートのピンだけを使います。ほかの信号の割り当ては含みません。</p>
+              <button id="repair-constraints" type="button" class="secondary" data-i18n="board.repair" hidden>選択したボードの clk / led 用制約を生成する</button>
+              <p id="repair-constraints-hint" class="field-hint" data-i18n="board.repairHint" hidden>元の制約は .bak.txt として残します。既存のテンプレートのピンだけを使います。ほかの信号の割り当ては含みません。</p>
             </section>
 
             <section class="writer-controls" aria-labelledby="writer-heading">
-              <h2 id="writer-heading">書き込み</h2>
+              <h2 id="writer-heading" data-i18n="writer.heading">書き込み</h2>
               <label class="field" for="fs-source">
-                <span>ビットストリームの場所</span>
+                <span data-i18n="writer.bitstreamSource">ビットストリームの場所</span>
                 <select id="fs-source"></select>
               </label>
               <label id="local-fs-field" class="field" for="bitstream-file">
-                <span>ビットストリーム (.fs)</span>
+                <span data-i18n="writer.bitstreamFile">ビットストリーム (.fs)</span>
                 <input
                   id="bitstream-file"
                   name="bitstream"
@@ -385,150 +405,150 @@
               </label>
 
               <fieldset id="target-options" class="target-options">
-                <legend>書き込み先</legend>
+                <legend data-i18n="board.writeTarget">書き込み先</legend>
                 <label>
                   <input type="radio" name="target" value="sram" checked />
-                  <span>SRAM：電源を切ると消える</span>
+                  <span data-i18n="writer.targetSram">SRAM：電源を切ると消える</span>
                 </label>
                 <label>
                   <input type="radio" name="target" value="flash" />
-                  <span>フラッシュ：電源を切っても残る</span>
+                  <span data-i18n="writer.targetFlash">フラッシュ：電源を切っても残る</span>
                 </label>
               </fieldset>
 
-              <p id="flash-write-warning" class="caution" hidden>
+              <p id="flash-write-warning" class="caution" data-i18n="writer.flashWriteWarning" hidden>
                 フラッシュへの書き込みは既存の内容を消去します。対象のボードとファイルを確認してください。
               </p>
-              <p id="flash-erase-warning" class="caution" hidden>
+              <p id="flash-erase-warning" class="caution" data-i18n="writer.flashEraseWarning" hidden>
                 フラッシュの内容がすべて消えます。対象のボードを確認してください。
               </p>
 
               <details id="advanced-settings" class="advanced-settings">
-                <summary>高度な設定</summary>
+                <summary data-i18n="advanced.summary">高度な設定</summary>
                 <fieldset class="advanced-group" id="operation-options">
-                  <legend>操作</legend>
+                  <legend data-i18n="advanced.operation">操作</legend>
                   <label>
                     <input type="radio" name="operation" value="write" checked />
-                    <span>書き込み</span>
+                    <span data-i18n="advanced.write">書き込み</span>
                   </label>
                   <label>
                     <input type="radio" name="operation" value="dump" />
-                    <span>フラッシュの読み出し</span>
+                    <span data-i18n="advanced.dump">フラッシュの読み出し</span>
                   </label>
                   <p id="dump-operation-reason" class="field-reason"></p>
-                  <p id="dump-operation-hint" class="field-hint" hidden>
+                  <p id="dump-operation-hint" class="field-hint" data-i18n="advanced.dumpHint" hidden>
                     読み出し前に SRAM 上のデザインを停止し、処理後にフラッシュから再ロードします。
                   </p>
                   <label>
                     <input type="radio" name="operation" value="erase" />
-                    <span>フラッシュ全体の消去</span>
+                    <span data-i18n="advanced.eraseAll">フラッシュ全体の消去</span>
                   </label>
                   <p id="erase-operation-reason" class="field-reason"></p>
-                  <p id="erase-operation-hint" class="field-hint" hidden>
+                  <p id="erase-operation-hint" class="field-hint" data-i18n="advanced.eraseHint" hidden>
                     消去前に SRAM 上のデザインを停止し、処理後にフラッシュから再ロードします。
                   </p>
                 </fieldset>
 
                 <fieldset class="advanced-group" id="flash-type-options">
-                  <legend>フラッシュの種類</legend>
+                  <legend data-i18n="advanced.flashType">フラッシュの種類</legend>
                   <label>
                     <input type="radio" name="flash-type" value="internal" checked />
-                    <span>内蔵フラッシュ</span>
+                    <span data-i18n="advanced.flashInternal">内蔵フラッシュ</span>
                   </label>
                   <p id="internal-flash-reason" class="field-reason"></p>
                   <label>
                     <input type="radio" name="flash-type" value="external" />
-                    <span>外付けフラッシュ</span>
+                    <span data-i18n="advanced.flashExternal">外付けフラッシュ</span>
                   </label>
                   <p id="external-flash-reason" class="field-reason"></p>
                 </fieldset>
 
                 <label class="option-row">
                   <input id="verify-option" type="checkbox" />
-                  <span>書き込み後に検証する (--verify)</span>
+                  <span data-i18n="advanced.verify">書き込み後に検証する (--verify)</span>
                 </label>
                 <p id="verify-reason" class="field-reason"></p>
 
                 <label class="field" for="offset-option">
-                  <span>オフセット (バイト)</span>
+                  <span data-i18n="advanced.offset">オフセット (バイト)</span>
                   <input id="offset-option" type="text" inputmode="numeric" value="0" />
                 </label>
-                <button id="offset-reset" type="button" class="secondary" hidden>
+                <button id="offset-reset" type="button" class="secondary" data-i18n="advanced.offsetReset" hidden>
                   オフセットを 0 に戻す
                 </button>
                 <p id="offset-reason" class="field-reason"></p>
 
                 <label class="option-row">
                   <input id="unprotect-option" type="checkbox" />
-                  <span>保護を解除して書き込む (--unprotect-flash)</span>
+                  <span data-i18n="advanced.unprotect">保護を解除して書き込む (--unprotect-flash)</span>
                 </label>
-                <p class="warning-text">
+                <p class="warning-text" data-i18n="advanced.unprotectWarning">
                   保護状態を変更します。必要な場合だけ選択してください。
                 </p>
                 <p id="unprotect-reason" class="field-reason"></p>
 
                 <label class="field" for="frequency-option">
-                  <span>JTAG 周波数 (--freq)</span>
+                  <span data-i18n="advanced.frequency">JTAG 周波数 (--freq)</span>
                   <select id="frequency-option">
-                    <option value="default">既定 (6 MHz)</option>
+                    <option value="default" data-i18n="advanced.frequencyDefault">既定 (6 MHz)</option>
                     <option value="1000000">1 MHz</option>
                     <option value="2500000">2.5 MHz</option>
                     <option value="3000000">3 MHz</option>
                     <option value="10000000">10 MHz</option>
                   </select>
                 </label>
-                <p class="field-hint">
+                <p class="field-hint" data-i18n="advanced.frequencyHint">
                   フラッシュ操作中は openFPGALoader が周波数を切り替えます。
                 </p>
 
                 <label class="option-row">
                   <input id="reset-option" type="checkbox" />
-                  <span>操作後にリセットする (-r)</span>
+                  <span data-i18n="advanced.reset">操作後にリセットする (-r)</span>
                 </label>
-                <p class="warning-text">
+                <p class="warning-text" data-i18n="advanced.resetWarning">
                   SRAM 書き込み後にリセットすると、フラッシュのイメージが読み込まれます。
                 </p>
                 <p id="reset-reason" class="field-reason"></p>
 
                 <label class="field" for="verbosity-option">
-                  <span>ログ</span>
+                  <span data-i18n="advanced.log">ログ</span>
                   <select id="verbosity-option">
-                    <option value="default">既定</option>
-                    <option value="verbose">詳細 (-v)</option>
-                    <option value="debug">デバッグ (--verbose-level 2)</option>
+                    <option value="default" data-i18n="advanced.logDefault">既定</option>
+                    <option value="verbose" data-i18n="advanced.logVerbose">詳細 (-v)</option>
+                    <option value="debug" data-i18n="advanced.logDebug">デバッグ (--verbose-level 2)</option>
                   </select>
                 </label>
 
                 <label class="field" for="mcufw-file">
-                  <span>4K MCU ファームウェア (--mcufw)</span>
+                  <span data-i18n="advanced.mcufw">4K MCU ファームウェア (--mcufw)</span>
                   <input id="mcufw-file" type="file" />
                 </label>
                 <p id="mcufw-reason" class="field-reason"></p>
 
                 <label class="field" for="user-flash-file">
-                  <span>9K ユーザー フラッシュ (--user-flash)</span>
+                  <span data-i18n="advanced.userFlash">9K ユーザー フラッシュ (--user-flash)</span>
                   <input id="user-flash-file" type="file" />
                 </label>
                 <p id="user-flash-reason" class="field-reason"></p>
 
                 <label class="option-row">
                   <input id="protect-option" type="checkbox" disabled />
-                  <span>フラッシュを保護する (--protect-flash)</span>
+                  <span data-i18n="advanced.protect">フラッシュを保護する (--protect-flash)</span>
                 </label>
                 <p id="protect-reason" class="field-reason"></p>
 
                 <fieldset class="advanced-group" id="dump-size-options">
-                  <legend>読み出すサイズ</legend>
+                  <legend data-i18n="advanced.dumpSize">読み出すサイズ</legend>
                   <label>
                     <input type="radio" name="dump-size" value="all" checked />
-                    <span>フラッシュ全体</span>
+                    <span data-i18n="advanced.dumpAll">フラッシュ全体</span>
                   </label>
                   <label>
                     <input type="radio" name="dump-size" value="custom" />
-                    <span>バイト数を指定</span>
+                    <span data-i18n="advanced.dumpCustom">バイト数を指定</span>
                   </label>
                   <label class="field" for="dump-size-bytes">
-                    <span>読み出すバイト数</span>
+                    <span data-i18n="advanced.dumpBytes">読み出すバイト数</span>
                     <input id="dump-size-bytes" type="text" inputmode="numeric" value="" />
                   </label>
                   <p id="dump-size-reason" class="field-reason"></p>
@@ -536,7 +556,7 @@
               </details>
 
               <ul id="validation-errors" class="validation-errors" aria-live="polite" hidden></ul>
-              <h3 class="command-heading">実行するコマンド</h3>
+              <h3 class="command-heading" data-i18n="command.heading">実行するコマンド</h3>
               <pre class="command"><code id="command-preview"></code></pre>
 
               <section
@@ -545,42 +565,42 @@
                 aria-labelledby="run-heading"
                 hidden
               >
-                <h3 id="run-heading">処理結果</h3>
+                <h3 id="run-heading" data-i18n="run.heading">処理結果</h3>
                 <p id="result-status" role="status" aria-live="polite"></p>
-                <label class="progress-label" for="progress-bar">進捗</label>
+                <label class="progress-label" for="progress-bar" data-i18n="run.progress">進捗</label>
                 <progress id="progress-bar" max="100" value="0">0%</progress>
               </section>
             </section>
           </aside>
         </div>
       </form>
-      <button id="sheet-backdrop" type="button" aria-label="ペインを閉じる" tabindex="-1" hidden></button>
+      <button id="sheet-backdrop" type="button" data-i18n-aria-label="pane.backdropAria" aria-label="ペインを閉じる" tabindex="-1" hidden></button>
 
       <dialog id="file-dialog" aria-labelledby="file-dialog-heading">
-        <h2 id="file-dialog-heading">ファイルを追加</h2>
+        <h2 id="file-dialog-heading" data-i18n="fileDialog.heading">ファイルを追加</h2>
         <label class="field" for="file-path-input">
-          <span>相対パス</span>
+          <span data-i18n="fileDialog.path">相対パス</span>
           <input id="file-path-input" type="text" autocomplete="off" />
         </label>
         <label id="file-upload-field" class="field" for="file-content-input" hidden>
-          <span>.fs または .bin ファイルを選ぶ</span>
+          <span data-i18n="fileDialog.upload">.fs または .bin ファイルを選ぶ</span>
           <input id="file-content-input" type="file" accept=".fs,.bin,application/octet-stream" />
         </label>
         <p id="file-path-error" role="status" aria-live="polite"></p>
         <div class="dialog-actions">
-          <button id="file-path-cancel" type="button" class="secondary">キャンセル</button>
-          <button id="file-path-save" type="button">追加する</button>
+          <button id="file-path-cancel" type="button" class="secondary" data-i18n="common.cancel">キャンセル</button>
+          <button id="file-path-save" type="button" data-i18n="fileDialog.add">追加する</button>
         </div>
       </dialog>
 
       <dialog id="new-project-dialog" aria-labelledby="new-project-heading">
-        <h2 id="new-project-heading">新しいプロジェクト</h2>
+        <h2 id="new-project-heading" data-i18n="newProject.heading">新しいプロジェクト</h2>
         <label class="field" for="new-project-name">
-          <span>プロジェクト名</span>
+          <span data-i18n="project.name">プロジェクト名</span>
           <input id="new-project-name" type="text" autocomplete="off" />
         </label>
         <label class="field" for="new-project-board">
-          <span>ボード</span>
+          <span data-i18n="board.label">ボード</span>
           <select id="new-project-board"></select>
         </label>
         <label class="field" for="new-project-language">
@@ -591,7 +611,7 @@
           </select>
         </label>
         <label id="new-project-standard-field" class="field" for="new-project-standard" hidden>
-          <span>VHDL 標準</span>
+          <span data-i18n="vhdl.standard">VHDL 標準</span>
           <select id="new-project-standard">
             <option value="2008">2008</option>
             <option value="2019">2019</option>
@@ -599,27 +619,27 @@
         </label>
         <p id="new-project-error" role="status" aria-live="polite"></p>
         <div class="dialog-actions">
-          <button id="new-project-cancel" type="button" class="secondary">キャンセル</button>
-          <button id="new-project-create" type="button">作成する</button>
+          <button id="new-project-cancel" type="button" class="secondary" data-i18n="common.cancel">キャンセル</button>
+          <button id="new-project-create" type="button" data-i18n="common.create">作成する</button>
         </div>
       </dialog>
 
       <dialog id="idcode-dialog" aria-labelledby="idcode-heading">
-        <h2 id="idcode-heading">IDCODE を確認してください</h2>
+        <h2 id="idcode-heading" data-i18n="idcode.heading">IDCODE を確認してください</h2>
         <p id="idcode-warning"></p>
-        <p>対象が正しいことを確認してから続行してください。</p>
+        <p data-i18n="idcode.body">対象が正しいことを確認してから続行してください。</p>
         <div class="dialog-actions">
-          <button id="idcode-cancel" type="button" class="secondary">キャンセル</button>
-          <button id="idcode-continue" type="button">続行する</button>
+          <button id="idcode-cancel" type="button" class="secondary" data-i18n="common.cancel">キャンセル</button>
+          <button id="idcode-continue" type="button" data-i18n="common.continue">続行する</button>
         </div>
       </dialog>
 
       <dialog id="erase-dialog" aria-labelledby="erase-heading">
-        <h2 id="erase-heading">フラッシュ全体を消去しますか</h2>
+        <h2 id="erase-heading" data-i18n="erase.heading">フラッシュ全体を消去しますか</h2>
         <p id="erase-warning"></p>
         <div class="dialog-actions">
-          <button id="erase-cancel" type="button" class="secondary">キャンセル</button>
-          <button id="erase-confirm" type="button" class="danger">消去する</button>
+          <button id="erase-cancel" type="button" class="secondary" data-i18n="common.cancel">キャンセル</button>
+          <button id="erase-confirm" type="button" class="danger" data-i18n="common.confirmErase">消去する</button>
         </div>
       </dialog>
     </main>
