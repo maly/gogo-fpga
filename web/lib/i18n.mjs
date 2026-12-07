@@ -1,13 +1,16 @@
 const STORAGE_KEY = "gogo-fpga.ui-language";
 const SUPPORTED = ["ja", "en"];
-const dictionaries = { ja: {}, en: {} };
-let language = "en";
+const STATE_KEY = "__gogoFpgaI18nState";
+// Bundled copies of this module (editor, AI chat, project zip/store) must share
+// one state, otherwise a bundle gets its own empty dictionaries.
+const state = (globalThis[STATE_KEY] ??= { dictionaries: { ja: {}, en: {} }, language: "en" });
 
 const TEXT_ATTRIBUTES = [
   ["data-i18n", "i18n", null],
   ["data-i18n-placeholder", "i18nPlaceholder", "placeholder"],
   ["data-i18n-title", "i18nTitle", "title"],
   ["data-i18n-aria-label", "i18nAriaLabel", "aria-label"],
+  ["data-i18n-empty-text", "i18nEmptyText", "data-empty"],
 ];
 
 function storage() {
@@ -32,7 +35,7 @@ export function setDictionaries(next) {
     if (!dictionary || typeof dictionary !== "object" || Array.isArray(dictionary)) {
       throw new TypeError(`dictionary for ${lang} must be an object`);
     }
-    dictionaries[lang] = dictionary;
+    state.dictionaries[lang] = dictionary;
   }
 }
 
@@ -49,24 +52,24 @@ export async function loadDictionaries(baseUrl = "./i18n/") {
   };
   const [ja, en] = await Promise.all([load("ja"), load("en")]);
   setDictionaries({ ja, en });
-  language = detectLanguage();
-  document.documentElement.lang = language;
+  state.language = detectLanguage();
+  document.documentElement.lang = state.language;
 }
 
 export function getLanguage() {
-  return language;
+  return state.language;
 }
 
 export function setLanguage(next) {
-  if (!SUPPORTED.includes(next)) return language;
-  language = next;
+  if (!SUPPORTED.includes(next)) return state.language;
+  state.language = next;
   storage()?.setItem(STORAGE_KEY, next);
   if (typeof document !== "undefined") document.documentElement.lang = next;
-  return language;
+  return state.language;
 }
 
 export function t(key, params = {}) {
-  const template = dictionaries[language]?.[key] ?? dictionaries.en[key] ?? key;
+  const template = state.dictionaries[state.language]?.[key] ?? state.dictionaries.en[key] ?? key;
   return String(template).replace(/\{(\w+)\}/g, (match, name) =>
     Object.hasOwn(params, name) ? String(params[name]) : match);
 }

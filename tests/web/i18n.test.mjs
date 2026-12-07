@@ -56,6 +56,7 @@ test("applyTranslations fills text and attribute targets", () => {
   const placeholder = { dataset: { i18nPlaceholder: "b" }, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
   const title = { dataset: { i18nTitle: "a" }, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
   const aria = { dataset: { i18nAriaLabel: "b" }, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
+  const empty = { dataset: { i18nEmptyText: "a" }, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
   const root = {
     querySelectorAll(selector) {
       return {
@@ -63,7 +64,8 @@ test("applyTranslations fills text and attribute targets", () => {
         "[data-i18n-placeholder]": [placeholder],
         "[data-i18n-title]": [title],
         "[data-i18n-aria-label]": [aria],
-      }[selector];
+        "[data-i18n-empty-text]": [empty],
+      }[selector] ?? [];
     },
   };
   setDictionaries({ ja: {}, en: { a: "Alpha", b: "Beta" } });
@@ -73,6 +75,7 @@ test("applyTranslations fills text and attribute targets", () => {
   assert.deepEqual(placeholder.attributes, { placeholder: "Beta" });
   assert.deepEqual(title.attributes, { title: "Alpha" });
   assert.deepEqual(aria.attributes, { "aria-label": "Beta" });
+  assert.deepEqual(empty.attributes, { "data-empty": "Alpha" });
 });
 
 test("applyTranslations without a document is a no-op", () => {
