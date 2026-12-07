@@ -1,7 +1,9 @@
 import { parseToolDiagnostics } from "./tool-diagnostics.mjs";
+import { t } from "./i18n.mjs";
 
-export const NO_VCD_MESSAGE =
-  "VCD が出力されていません。testbench の $dumpfile と $dumpvars を確かめてください。";
+export function noVcdMessage() {
+  return t("sim.noVcd");
+}
 
 function isFileContent(value) {
   return value instanceof Uint8Array || value instanceof ArrayBuffer;
@@ -79,8 +81,9 @@ function normalizeResult(data, files) {
   }
   const hasVcd = vcd !== null;
   if (!hasVcd && result.status === 0) {
-    stderr += `${stderr.endsWith("\n") || stderr.length === 0 ? "" : "\n"}${NO_VCD_MESSAGE}`;
-    diagnostics.push({ file: null, severity: "error", message: NO_VCD_MESSAGE });
+    const message = noVcdMessage();
+    stderr += `${stderr.endsWith("\n") || stderr.length === 0 ? "" : "\n"}${message}`;
+    diagnostics.push({ file: null, severity: "error", message });
   }
   return {
     outcome: result.status === 0 && hasVcd ? "ok" : "failed",

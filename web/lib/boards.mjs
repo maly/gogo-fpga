@@ -1,5 +1,15 @@
+import { t } from "./i18n.mjs";
+
+function board(entry) {
+  const { writeTargetKeys, ...rest } = entry;
+  return Object.freeze({
+    ...rest,
+    get writeTargets() { return writeTargetKeys.map((key) => t(key)); },
+  });
+}
+
 export const BOARDS = Object.freeze([
-  Object.freeze({
+  board({
     id: "tangnano1k",
     label: "Tang Nano 1K",
     part: "GW1NZ-1",
@@ -8,9 +18,9 @@ export const BOARDS = Object.freeze([
     nextpnrFamily: "GW1NZ-1",
     idcode: 0x0100681b,
     flashBytes: null,
-    writeTargets: ["SRAM", "内蔵フラッシュ"],
+    writeTargetKeys: ["board.writeTargetSram", "board.writeTargetInternalFlash"],
   }),
-  Object.freeze({
+  board({
     id: "tangnano4k",
     label: "Tang Nano 4K",
     part: "GW1NSR-4C",
@@ -20,9 +30,9 @@ export const BOARDS = Object.freeze([
     synthNoLutram: true,
     idcode: 0x0100981b,
     flashBytes: 4 * 1024 * 1024,
-    writeTargets: ["SRAM", "内蔵フラッシュ"],
+    writeTargetKeys: ["board.writeTargetSram", "board.writeTargetInternalFlash"],
   }),
-  Object.freeze({
+  board({
     id: "tangnano9k",
     label: "Tang Nano 9K",
     part: "GW1N(R)-9C",
@@ -31,9 +41,9 @@ export const BOARDS = Object.freeze([
     nextpnrFamily: "GW1N-9C",
     idcode: 0x0100481b,
     flashBytes: 4 * 1024 * 1024,
-    writeTargets: ["SRAM", "内蔵フラッシュ"],
+    writeTargetKeys: ["board.writeTargetSram", "board.writeTargetInternalFlash"],
   }),
-  Object.freeze({
+  board({
     id: "tangnano20k",
     label: "Tang Nano 20K",
     part: "GW2A(R)-18(C)",
@@ -42,7 +52,7 @@ export const BOARDS = Object.freeze([
     nextpnrFamily: "GW2A-18C",
     idcode: 0x0000081b,
     flashBytes: 8 * 1024 * 1024,
-    writeTargets: ["SRAM", "外付け SPI フラッシュ"],
+    writeTargetKeys: ["board.writeTargetSram", "board.writeTargetExternalSpiFlash"],
   }),
 ]);
 

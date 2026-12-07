@@ -6,6 +6,7 @@ import { readSbyStatus, classifySbyStatus } from "./formal-sby-status.mjs";
 import { startFormalPython } from "./formal-python-process.mjs";
 import { startFormalToolProcess } from "./formal-tool-process.mjs";
 import { applyWorkspaceDelta } from "./formal-workspace.mjs";
+import { t } from "./i18n.mjs";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -114,11 +115,11 @@ export function createFormalRunner({
       : null;
     if (!engine || engine.status !== "probe-verified" || (formal.engine === "smtbmc" && !solver)) {
       return unavailable(input, "unavailable", "engine-unqualified",
-        `形式検証 engine ${String(formal.engine)} はこの製品では実行できません`);
+        t("formal.runner.engineUnavailable", { engine: String(formal.engine) }));
     }
     if (formal.engine === "smtbmc" && solver.status !== "probe-verified") {
       return unavailable(input, "unavailable", "solver-unqualified",
-        `solver ${solver.id} はこの製品では実行できません`);
+        t("formal.runner.solverUnavailable", { solver: solver.id }));
     }
     const jobId = crypto.randomUUID();
     const started = now();
@@ -158,7 +159,7 @@ export function createFormalRunner({
         jobId, engine: engine.id, solver: solver?.id ?? null, mode: formal.mode, depth: formal.depth,
         timeoutSeconds: formal.timeoutSeconds, snapshotHash: input.snapshotHash ?? null,
         elapsedMs: now() - started, kind: "unavailable", status: "engine-not-wired",
-        message: "この形式検証 engine の製品実行はまだ接続されていません",
+        message: t("formal.runner.engineNotWired"),
       });
     } finally {
       clearTimeout(watchdog);
@@ -169,11 +170,11 @@ export function createFormalRunner({
   async function lowerVhdl({ input, formal, selected, context, base, started, deadline }) {
     const fail = (status, message, kind = "tool-error") => ({ error: result({ ...base, elapsedMs: now() - started, kind, status, message }) });
     if (selected.some(file => !/\.vhdl?$/i.test(file.path))) {
-      return fail("unsupported-input", "形式検証では VHDL と Verilog を混在させずに選んでください");
+      return fail("unsupported-input", t("formal.runner.mixedLanguages"));
     }
-    if (!input.assets?.ghdl || !input.assets?.yosys) return fail("missing-assets", "形式検証の GHDL 資材が読み込まれていません");
+    if (!input.assets?.ghdl || !input.assets?.yosys) return fail("missing-assets", t("formal.runner.ghdlAssetsMissing"));
     const standard = input.project.vhdlStandard ?? "2008";
-    if (!["2008", "2019"].includes(standard)) return fail("unsupported-input", "対応していない VHDL 規格です");
+    if (!["2008", "2019"].includes(standard)) return fail("unsupported-input", t("formal.runner.vhdlStandardUnsupported"));
     const files = selected.map(file => ({ ...file, path: `model/${file.path}` }));
     const diagnostics = [];
     const job = startTool({
@@ -192,7 +193,7 @@ export function createFormalRunner({
       return fail("ghdl-error", chunksText(diagnostics).slice(0, 4096) || outcome.error || `GHDL: ${outcome.status}`);
     }
     const lowered = (await applyWorkspaceDelta(files, outcome.frame)).find(file => file.path === "model/__formal_vhdl.v");
-    if (!lowered?.bytes.length) return fail("ghdl-error", "GHDL の変換結果がありません");
+    if (!lowered?.bytes.length) return fail("ghdl-error", t("formal.runner.ghdlNoOutput"));
     return { selected: [{ path: "__formal_vhdl.v", bytes: lowered.bytes }] };
   }
 
@@ -208,7 +209,7 @@ export function createFormalRunner({
     ];
     if (!input.assets?.yosys) {
       return result({ ...base, elapsedMs: now() - started, kind: "tool-error", status: "missing-assets",
-        message: "形式検証の Yosys 資材が読み込まれていません" });
+        message: t("formal.runner.yosysAssetsMissing") });
     }
     context.workspace = workspace;
     const execute = async ({ phase, script }) => executeSatPhase({ context, input, phase, script, deadline, now });
@@ -237,7 +238,7 @@ export function createFormalRunner({
       return result({ ...base, elapsedMs: now() - started,
         kind: context.timedOut ? "timeout" : "tool-error",
         status: context.timedOut ? "timeout" : "sat-error",
-        message: String(sat.message ?? "形式検証の実行に失敗しました") });
+        message: String(sat.message ?? t("formal.runner.satFailed")) });
     }
     const inventory = sat.inventory ?? null;
     if (sat.status === "counterexample") {
@@ -306,13 +307,13 @@ export function createFormalRunner({
   }
 
   async function replaySatCounterexample({ input, formal, base, sat, sources, started, now, deadline, simulate }) {
-    if (input.vhdlLowered) return { status: "unavailable", reason: "VHDL 原文の独立シミュレーターは製品に接続されていません" };
-    const empty = { status: "unavailable", reason: "再実行シミュレーターが設定されていません" };
+    if (input.vhdlLowered) return { status: "unavailable", reason: t("formal.runner.vhdlReplayUnavailable") };
+    const empty = { status: "unavailable", reason: t("formal.runner.replaySimulatorMissing") };
     if (!simulate) return empty;
     try {
       const prepare = sat.observations?.find((observation) => observation.phase === "prepare");
       const after = prepare?.files?.get?.("__formal/after.json");
-      if (!after) return { status: "unavailable", reason: "形式検証の性質ドキュメントがありません" };
+      if (!after) return { status: "unavailable", reason: t("formal.runner.propertyDocumentMissing") };
       const document = JSON.parse(decoder.decode(after));
       const witness = typeof sat.witness === "string" ? JSON.parse(sat.witness) : sat.witness;
       const replay = createSatReplay({
@@ -327,13 +328,13 @@ export function createFormalRunner({
       const execution = await simulate({ replay, top: formal.top, sources, files: input.files,
         timeoutMs: Math.max(1, Math.ceil(deadline - now())) });
       if (!execution || typeof execution !== "object") {
-        return { status: "rejected", reason: "再実行が正常に終了しませんでした" };
+        return { status: "rejected", reason: t("formal.runner.replayFailed") };
       }
       const verdict = verifySatReplay(replay, execution);
       if (verdict.status === "verified") {
         return { status: "verified", steps: verdict.steps, failures: verdict.failures };
       }
-      return { status: "rejected", reason: verdict.reason ?? "再実行で違反を再現できませんでした" };
+      return { status: "rejected", reason: verdict.reason ?? t("formal.runner.replayNotReproduced") };
     } catch (error) {
       return { status: "rejected", reason: String(error?.message ?? error).slice(0, 1024) };
     }
@@ -352,18 +353,18 @@ export function createFormalRunner({
       const base1 = path.split("/").at(-1);
       if (basenames.has(base1)) {
         return result({ ...base, elapsedMs: now() - started, kind: "tool-error", status: "ambiguous-source",
-          message: `SBY は同名のソースを区別できません: ${basenames.get(base1)} と ${path}` });
+          message: t("formal.runner.duplicateBasename", { first: basenames.get(base1), second: path }) });
       }
       basenames.set(base1, path);
     }
     if (formal.sby !== null && formal.sby !== undefined) {
       return result({ ...base, elapsedMs: now() - started, kind: "tool-error", status: "unsupported-input",
-        message: "プロジェクト指定の .sby ファイルはまだ接続されていません" });
+        message: t("formal.runner.sbyNotWired") });
     }
     if (!Array.isArray(input.assets?.sources) || !input.assets.sources.length || !input.assets?.manifest ||
         !input.assets?.yosys || !input.assets?.solvers) {
       return result({ ...base, elapsedMs: now() - started, kind: "tool-error", status: "missing-assets",
-        message: "形式検証の Python/SBY 資材が読み込まれていません" });
+        message: t("formal.runner.pythonAssetsMissing") });
     }
     const solverAsset = input.assets.solvers[solver.command];
     if (!Object.hasOwn(input.assets.solvers, solver.command) ||
@@ -371,7 +372,7 @@ export function createFormalRunner({
         !WebAssembly.validate(solverAsset.wasm) ||
         !/^[0-9a-f]{64}$/.test(solverAsset.sha256 ?? "")) {
       return result({ ...base, elapsedMs: now() - started, kind: "tool-error", status: "missing-assets",
-        message: `形式検証の ${solver.label} 資材が読み込まれていません` });
+        message: t("formal.runner.solverAssetsMissing", { solver: solver.label }) });
     }
     const sbyName = "formal.sby";
     let document;
@@ -432,7 +433,7 @@ export function createFormalRunner({
       return result({ ...base, elapsedMs: now() - started,
         kind: context.timedOut ? "timeout" : "tool-error",
         status: context.timedOut ? "timeout" : `sby-${sby.status}`,
-        message: `SBY の実行に失敗しました: ${String(sby.error ?? sby.status).slice(0, 512)}` });
+        message: t("formal.runner.sbyFailed", { detail: String(sby.error ?? sby.status).slice(0, 512) }) });
     }
     const statusFile = (sby.files ?? []).find((file) => file.path === "result/status");
     let sbyStatus;
@@ -464,8 +465,8 @@ export function createFormalRunner({
   async function replaySmtCounterexample({ input, formal, solver, selected, outputFiles, context, started, now, deadline, document, simulate }) {
     const witnessVcd = outputFiles.find((file) => file.path.endsWith("engine_0/trace.vcd"))?.bytes ?? null;
     const unavailableReplay = (reason) => ({ replay: { status: "unavailable", reason }, inventory: null, vcd: witnessVcd });
-    if (input.vhdlLowered) return unavailableReplay("VHDL 原文の独立シミュレーターは製品に接続されていません");
-    if (!simulate) return unavailableReplay("再実行シミュレーターが設定されていません");
+    if (input.vhdlLowered) return unavailableReplay(t("formal.runner.vhdlReplayUnavailable"));
+    if (!simulate) return unavailableReplay(t("formal.runner.replaySimulatorMissing"));
     try {
       const modelEntries = outputFiles.filter((file) => file.path.endsWith("model/design_smt2.smt2"));
       if (modelEntries.length !== 1) return unavailableReplay("SMT model is missing or ambiguous");
@@ -474,7 +475,7 @@ export function createFormalRunner({
         top: formal.top, clock: formal.clock, edge: formal.edge, mode: formal.mode });
       const remaining = Math.ceil(deadline - now());
       if (context.stopped || remaining <= 0) {
-        return { replay: { status: "unavailable", reason: "形式検証ジョブが制限時間に達しました" }, inventory, vcd: witnessVcd };
+        return { replay: { status: "unavailable", reason: t("formal.runner.jobTimedOut") }, inventory, vcd: witnessVcd };
       }
       const traceStdout = [];
       const traceStderr = [];
@@ -502,13 +503,13 @@ export function createFormalRunner({
         if (context.process === traceJob) context.process = null;
       }
       if (trace.status !== "exited") {
-        return { replay: { status: "unavailable", reason: `トレース記録に失敗しました: ${trace.status}` }, inventory, vcd: witnessVcd };
+        return { replay: { status: "unavailable", reason: t("formal.runner.traceFailed", { status: trace.status }) }, inventory, vcd: witnessVcd };
       }
       const traceFiles = trace.files ?? [];
       const captureEntry = traceFiles.find((file) => file.path === "formal-trace.json");
       const vcdEntry = traceFiles.find((file) => file.path === "trace.vcd");
       if (!captureEntry || !vcdEntry) {
-        return { replay: { status: "unavailable", reason: "トレース記録の成果物がありません" }, inventory, vcd: witnessVcd };
+        return { replay: { status: "unavailable", reason: t("formal.runner.traceArtifactsMissing") }, inventory, vcd: witnessVcd };
       }
       const capture = JSON.parse(decoder.decode(captureEntry.bytes));
       const replay = await createSmtReplay({
@@ -526,13 +527,13 @@ export function createFormalRunner({
       const execution = await simulate({ replay, top: formal.top, sources: selected.map(({ path }) => path), files: input.files,
         timeoutMs: Math.max(1, Math.ceil(deadline - now())) });
       if (!execution || typeof execution !== "object") {
-        return { replay: { status: "rejected", reason: "再実行が正常に終了しませんでした" }, inventory, vcd: witnessVcd };
+        return { replay: { status: "rejected", reason: t("formal.runner.replayFailed") }, inventory, vcd: witnessVcd };
       }
       const verdict = verifySatReplay(replay, execution);
       if (verdict.status === "verified") {
         return { replay: { status: "verified", steps: verdict.steps, failures: verdict.failures }, inventory, vcd: witnessVcd };
       }
-      return { replay: { status: "rejected", reason: verdict.reason ?? "再実行で違反を再現できませんでした" }, inventory, vcd: witnessVcd };
+      return { replay: { status: "rejected", reason: verdict.reason ?? t("formal.runner.replayNotReproduced") }, inventory, vcd: witnessVcd };
     } catch (error) {
       return { replay: { status: "rejected", reason: String(error?.message ?? error).slice(0, 1024) }, inventory: null, vcd: witnessVcd };
     }
@@ -548,14 +549,14 @@ function selectFormalSources(input, formal, base, started, now) {
     if (!HDL_PATTERN.test(path) || path.startsWith("libraries/")) continue;
     if (!input.files?.has?.(path)) {
       return { error: result({ ...base, elapsedMs: now() - started, kind: "tool-error", status: "missing-source",
-        message: `形式検証のソースが見つかりません: ${path}` }) };
+        message: t("formal.runner.sourceMissing", { path }) }) };
     }
     const library = input.project.files.find(file => file.path === path)?.library;
     selected.push({ path, bytes: toBytes(input.files.get(path)), ...(library === undefined ? {} : { library }) });
   }
   if (!selected.length) {
     return { error: result({ ...base, elapsedMs: now() - started, kind: "tool-error", status: "missing-source",
-      message: "形式検証に使える HDL ファイルがありません" }) };
+      message: t("formal.runner.noHdlFiles") }) };
   }
   return { selected };
 }

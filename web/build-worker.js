@@ -278,7 +278,7 @@ self.addEventListener("message", async ({ data }) => {
         if (result.status !== 0) {
           const file = result.file ? ` (${result.file})` : "";
           const standardNote = data.vhdlStandard === "2019"
-            ? "\nVHDL-2019 は GHDL 6.0 の初期サポートです。未対応の構文・合成機能が含まれる場合があります。"
+            ? "\n[[i18n:build.vhdl2019Notice]]"
             : "";
           throw new Error(
             `GHDL failed during ${result.stage}${file}\n${result.log}${standardNote}`,

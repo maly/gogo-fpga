@@ -9,6 +9,7 @@ import { vhdl } from "@codemirror/legacy-modes/mode/vhdl";
 import { collectIdentifiers, KEYWORDS_BY_LANGUAGE } from "../lib/hdl-keywords.mjs";
 import { wrapVhdlMode } from "../lib/hdl-mode.mjs";
 import { COMPLETION_LIMITS, completionContext, createLocalCompleter, initializeCompletionUI } from "../lib/local-completion.mjs";
+import { t } from "../lib/i18n.mjs";
 
 const setGhost = StateEffect.define();
 const ghostText = StateField.define({
@@ -27,7 +28,7 @@ class CompletionWidget extends WidgetType {
   get lineBreaks() { return this.text.split("\n").length - 1; }
   toDOM() {
     const node = document.createElement("span"); node.className = "cm-local-completion";
-    node.textContent = this.text; node.setAttribute("aria-label", "端末内 AI の補完候補");
+    node.textContent = this.text; node.setAttribute("aria-label", t("editor.completionAria"));
     return node;
   }
   ignoreEvent() { return true; }
@@ -237,7 +238,7 @@ export function createHdlEditor(
     setDiagnostics: setEditorDiagnostics,
     setLineAnnotations(lines) {
       const ranges = [...new Set(lines)].filter(line => Number.isInteger(line) && line > 0 && line <= view.state.doc.lines)
-        .sort((a, b) => a - b).map(line => Decoration.line({ class: "cm-ai-hint-line", attributes: { title: "AI のヒント" } }).range(view.state.doc.line(line).from));
+        .sort((a, b) => a - b).map(line => Decoration.line({ class: "cm-ai-hint-line", attributes: { title: t("editor.aiHintTitle") } }).range(view.state.doc.line(line).from));
       view.dispatch({ effects: setHintLines.of(Decoration.set(ranges)) });
     },
     revealLocation(line = 1, column = 1) {

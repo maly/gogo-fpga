@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BOARDS, getBoard, gowinSynthesisCommand } from "../../web/lib/boards.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 test("BOARDS contains the supported Tang Nano devices", () => {
   assert.deepEqual(BOARDS, [

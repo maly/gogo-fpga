@@ -1,3 +1,11 @@
+import { t } from "./i18n.mjs";
+
+const I18N_MARKER = /\[\[i18n:([\w.-]+)\]\]/g;
+
+function translateMarkers(text) {
+  return text.replace(I18N_MARKER, (_, key) => t(key));
+}
+
 function createWorker(scriptURL) {
   return new Worker(new URL(scriptURL, import.meta.url), { type: "module" });
 }
@@ -9,7 +17,7 @@ function buildError(data, fallback = "Build worker failed") {
     details.push([data.filename, data.lineno, data.colno]
       .filter(value => value !== undefined && value !== null).join(":"));
   }
-  const error = new Error([...new Set(details)].join("; ") || fallback);
+  const error = new Error(translateMarkers([...new Set(details)].join("; ") || fallback));
   if (data.error instanceof Error) error.cause = data.error;
   error.stage = data.stage;
   return error;

@@ -1,4 +1,5 @@
 import { getBoard } from "./boards.mjs";
+import { t } from "./i18n.mjs";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SHA = /^[0-9a-f]{40}$/;
@@ -55,7 +56,7 @@ function sourcePath(id, path) {
 export function validateLibrarySelections(selections) {
   const errors = [];
   if (!Array.isArray(selections) || selections.length > 128) {
-    return ["ライブラリーの選択一覧が不正です。"];
+    return [t("library.selectionListInvalid")];
   }
   const seen = new Set();
   for (const selection of selections) {
@@ -65,11 +66,11 @@ export function validateLibrarySelections(selections) {
       !SLUG.test(selection.id) || !SLUG.test(selection.component) ||
       typeof selection.revision !== "string" || typeof selection.manifestHash !== "string" ||
       !SHA.test(selection.revision ?? "") || !HASH.test(selection.manifestHash ?? "")) {
-      errors.push("ライブラリーの固定情報が不正です。");
+      errors.push(t("library.selectionPinnedInvalid"));
       continue;
     }
     const key = `${selection.id}/${selection.component}`;
-    if (seen.has(key)) errors.push(`ライブラリーの選択が重複しています: ${key}`);
+    if (seen.has(key)) errors.push(t("library.selectionDuplicate", { key }));
     seen.add(key);
   }
   return errors;

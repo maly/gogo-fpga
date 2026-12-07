@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSatScripts, runSatFormal } from "../../web/lib/formal-sat.mjs";
+import { useLanguage } from "./i18n-fixtures.mjs";
+
+useLanguage("ja");
 
 const config = { sources: ["src/top.v"], top: "top", depth: 4 };
 const document = { modules: { top: { ports: {}, cells: {
