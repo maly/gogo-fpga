@@ -763,5 +763,6 @@
   "editor.completionAria": "On-device AI completion candidate",
   "editor.aiHintTitle": "AI hint",
   "build.vhdl2019Notice": "VHDL-2019 is an early-support feature in GHDL 6.0. Some unsupported syntax or synthesis features may be involved.",
-  "sim.noVcd": "No VCD was produced. Check the testbench's $dumpfile and $dumpvars."
+  "sim.noVcd": "No VCD was produced. Check the testbench's $dumpfile and $dumpvars.",
+  "ide.logEmpty": "No log yet."
 }

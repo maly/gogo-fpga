@@ -326,7 +326,7 @@ progress {
 
 .program-log:empty::before {
   color: #98a2b3;
-  content: "ログはまだありません。";
+  content: attr(data-empty);
 }
 
 #result-status[data-result="success"] {

@@ -763,5 +763,6 @@
   "editor.completionAria": "端末内 AI の補完候補",
   "editor.aiHintTitle": "AI のヒント",
   "build.vhdl2019Notice": "VHDL-2019 は GHDL 6.0 の初期サポートです。未対応の構文・合成機能が含まれる場合があります。",
-  "sim.noVcd": "VCD が出力されていません。testbench の $dumpfile と $dumpvars を確かめてください。"
+  "sim.noVcd": "VCD が出力されていません。testbench の $dumpfile と $dumpvars を確かめてください。",
+  "ide.logEmpty": "ログはまだありません。"
 }
