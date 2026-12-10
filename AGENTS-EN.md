@@ -14,7 +14,7 @@ These are the rules that every AI agent and human working in this repository, "A
 
 ## 2. Language and formatting
 
-- Documentation, Issue and Pull Request titles and bodies, and commit messages are written in Japanese. Web screen wording is Japanese and English. English versions (-EN) exist for AGENTS, README, RESEARCH and SECURITY; the Japanese original is authoritative.
+- Documentation, Issue and Pull Request titles and bodies, commit messages and logs are written in Japanese or English. Web screen wording is Japanese and English. English versions (-EN) exist for AGENTS, README, RESEARCH and SECURITY; the Japanese original is authoritative.
 - Code, identifiers, file names and commands stay in English.
 - After writing Japanese prose, polish its readability with the proofreading skill "yomiyasu" (see below).
 - Characters in tracked text files stay within JIS X 0213:2004. The `agent-docs` CI workflow checks this.
